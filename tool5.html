@@ -14,6 +14,7 @@
     <!-- Firebase App & Realtime Database SDK (v8 Compat) -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
 
     <script>
         tailwind.config = {
@@ -55,7 +56,7 @@
     <!-- Top Navigation Header -->
     <header class="bg-bey-card/90 backdrop-blur-md border-b border-bey-border sticky top-0 z-40 px-4 py-3">
         <div class="max-w-7xl mx-auto flex flex-col gap-3">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center space-x-3">
                     <!-- 回到首頁按鈕 -->
                     <a href="index.html" class="flex items-center justify-center w-10 h-10 rounded-xl bg-bey-dark border border-bey-gold/40 text-bey-gold hover:bg-bey-gold hover:text-bey-dark transition-all shadow-md group" title="回到首頁">
@@ -79,6 +80,7 @@
 
                 <!-- Header Utilities -->
                 <div class="flex items-center space-x-2">
+                    <button type="button" id="beyGoogleLogin" onclick="toggleBeyGoogleLogin()" class="px-2 py-2 bg-slate-800 border border-slate-600 text-white font-bold text-xs rounded-xl whitespace-nowrap">Google 登入</button>
                     <button onclick="openCloudModal()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-bey-accent font-bold text-xs rounded-xl transition-all flex items-center space-x-1.5 shadow-md">
                         <i class="fa-solid fa-cloud"></i><span>雲端設定</span>
                     </button>
@@ -565,6 +567,8 @@
 
         let isCloudConnected = false;
         let cloudConfigText = localStorage.getItem('bey_cloud_config') || '';
+        let beyCloud = null;
+        let beyCloudSession = 0;
 
         // Initialize on load
         window.onload = function() {
@@ -580,15 +584,31 @@
         };
 
         function initFirebase() {
+            const session = ++beyCloudSession;
+            if (beyCloud) {
+                beyCloud.stopAuth?.();
+                beyCloud.tournament.off('value');
+                beyCloud.app.delete().catch(error => console.error('關閉雲端連線失敗', error));
+                beyCloud = null;
+            }
+            updateCloudStatusUI(false);
+            document.getElementById('beyGoogleLogin').textContent = 'Google 登入';
             if (!cloudConfigText.trim()) return;
             try {
-                let config = JSON.parse(cloudConfigText);
-                if (!firebase.apps.length) {
-                    firebase.initializeApp(config);
-                }
-                const dbRef = firebase.database().ref('beybladeTournamentData');
-                
-                dbRef.on('value', (snapshot) => {
+                const config = JSON.parse(cloudConfigText);
+                const authName = 'beytools-' + (config.projectId || 'cloud');
+                const app = firebase.initializeApp(config, authName + '-' + session);
+                const database = app.database();
+                const tournament = database.ref('beybladeTournamentData');
+                const cloud = {app, database, tournament, auth:app.auth()};
+                beyCloud = cloud;
+                cloud.stopAuth = cloud.auth.onAuthStateChanged(user => {
+                    if (beyCloud !== cloud) return;
+                    document.getElementById('beyGoogleLogin').textContent = user ? 'Google 登出' : 'Google 登入';
+                    tournament.off('value');
+                    updateCloudStatusUI(false);
+                    tournament.on('value', snapshot => {
+                        if (beyCloud !== cloud) return;
                     const cloudData = snapshot.val();
                     if (cloudData) {
                         players = cloudData.players || [];
@@ -607,6 +627,12 @@
                     }
                     isCloudConnected = true;
                     updateCloudStatusUI(true);
+                    }, error => {
+                        if (beyCloud !== cloud) return;
+                        console.error('Beytools 讀取失敗', error);
+                        updateCloudStatusUI(false);
+                        document.getElementById('cloud-status-text').textContent = user ? '帳號未獲雲端權限' : '請用 Google 登入';
+                    });
                 });
             } catch (e) {
                 console.error('Firebase 連線失敗:', e);
@@ -615,7 +641,23 @@
             }
         }
 
+        async function toggleBeyGoogleLogin() {
+            if (!beyCloud) { showToast('請先設定 Firebase 雲端連線'); return; }
+            try {
+                if (beyCloud.auth.currentUser) await beyCloud.auth.signOut();
+                else {
+                    const provider = new firebase.auth.GoogleAuthProvider();
+                    provider.setCustomParameters({prompt:'select_account'});
+                    await beyCloud.auth.signInWithPopup(provider);
+                }
+            } catch (error) {
+                console.error('Beytools Google 登入失敗', error);
+                showToast('Google 登入失敗，請確認網站網域及瀏覽器彈出視窗設定');
+            }
+        }
+
         function updateCloudStatusUI(connected) {
+            isCloudConnected = connected;
             const badge = document.getElementById('cloud-status-badge');
             const text = document.getElementById('cloud-status-text');
             if (connected) {
@@ -685,8 +727,8 @@
             localStorage.setItem('bey_bracket', JSON.stringify(bracketData));
             localStorage.setItem('bey_top3', JSON.stringify(top3Data));
 
-            if (pushToCloud && isCloudConnected && firebase.apps.length) {
-                firebase.database().ref('beybladeTournamentData').set(payload);
+            if (pushToCloud && isCloudConnected && beyCloud) {
+                beyCloud.tournament.set(payload).catch(error => { console.error('雲端同步失敗', error); showToast('雲端同步失敗，請檢查 Google 帳號權限'); });
             }
         }
 
