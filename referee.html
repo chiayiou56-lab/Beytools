@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Beytools｜裁判工具</title>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-  <script src="referee-relay.js?v=3"></script>
+  <script src="referee-relay.js?v=4"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
@@ -123,7 +123,18 @@
     let root, room, user, bracket, finals, active, listAction, busy = false;
     let stage = "C";
     let expiryTimer;
+    const resumeKey = "bey_referee_connection_v1";
+    function readConnection() {
+      try { return JSON.parse(localStorage.getItem(resumeKey)); } catch { return null; }
+    }
+    function saveConnection(connection) {
+      try {
+        if (connection) localStorage.setItem(resumeKey, JSON.stringify(connection));
+        else localStorage.removeItem(resumeKey);
+      } catch {}
+    }
     function clearRefereeSession(message) {
+      saveConnection(null);
       clearTimeout(expiryTimer);
       room?.ref.child('state').off('value');
       room = user = bracket = finals = active = null;
@@ -161,62 +172,101 @@
         if (response?.ok) ({invite} = await response.json());
         if (!ArenaRefereeRelay.validInvite(invite)) throw new Error('invalid-code');
         const relay = await ArenaRefereeRelay.open(root, invite, code);
-        const state = relay.ref.child('state');
-        const first = await state.once('value');
-        const session = await relay.unpack(first.val(), 'state');
-        if (!session.expiresAt || session.expiresAt <= Date.now()) throw new Error('expired');
-        relay.server = session.server === true;
-        let uid = sessionStorage.getItem('bey_temp_referee_device');
-        if (!uid) {
-          uid = ArenaRefereeRelay.random(24);
-          sessionStorage.setItem('bey_temp_referee_device', uid);
-        }
-        room = relay;
-        user = {uid};
-        $('refereeCode').value = '';
-        $('codeForm').hidden = true;
-        $('logout').hidden = false;
-        $('refereeStages').hidden = false;
-        expiryTimer = setTimeout(() => clearRefereeSession('裁判碼已到期，請向主控索取新邀請及裁判碼。'), session.expiresAt - Date.now());
-        let version = 0;
-        state.on('value', async snapshot => {
-          const current = ++version;
-          try {
-            const data = await relay.unpack(snapshot.val(), 'state');
-            if (room !== relay || current !== version) return;
-            if (data.expiresAt <= Date.now()) throw new Error('expired');
-            bracket = data.bracket;
-            finals = data.finals;
-            let scoreNotice = '';
-            if (active && !active.closingAction) {
-              const selection = active.selection;
-              const isFinal = selection.stage === 'D';
-              const match = isFinal ? finals?.matches?.[selection.match] : bracket?.rounds?.[selection.round]?.[selection.match];
-              const epoch = isFinal ? finals?.epoch : bracket?.refereeEpoch;
-              if (epoch !== selection.epoch || match?.p1?.id !== selection.p1 ||
-                  match?.p2?.id !== selection.p2 || match?.refereeUid !== user.uid ||
-                  match?.run !== selection.run || !match?.playing) {
-                if ($('scoreDialog').open) {
-                  const pending = active.savedRevision < active.revision;
-                  scoreNotice = match && !match.playing && !match.winner && match.winnerId == null
-                    ? '此場已取消開打。' : '此場狀態已更新。';
-                  if (pending) scoreNotice += ` 本機比分 ${active.scores.join('：')}、失誤 ${active.faults.join('：')} 尚未確認同步。`;
-                  $('scoreDialog').close();
-                }
-                active = null;
-              }
-            }
-            if (scoreNotice) $('status').textContent = scoreNotice;
-            renderSchedule();
-          } catch {
-            if (room === relay && current === version) clearRefereeSession('裁判碼已停用或主控已離線，請向主控確認。');
-          }
-        }, () => clearRefereeSession('無法讀取裁判賽程，請通知主控。'));
+        const deviceKey = "bey_temp_referee_device";
+        const uid = sessionStorage.getItem(deviceKey) || ArenaRefereeRelay.random(24);
+        sessionStorage.setItem(deviceKey, uid);
+        await connectReferee(relay, invite, uid, false);
       } catch {
-        clearRefereeSession('裁判碼錯誤、已停用，或主控台尚未開啟。');
+        $('status').textContent = '裁判碼錯誤、已停用，或主控台尚未開啟。';
       } finally {
         $('join').disabled = false;
       }
+    }
+    async function restoreReferee() {
+      if (!root || room || $('join').disabled || typeof ArenaRefereeRelay === 'undefined') return;
+      const saved = readConnection();
+      if (!saved) return;
+      const invite = getInvitation();
+      if (invite && invite !== saved.invite) return;
+      if (!Number.isFinite(saved.expiresAt) || saved.expiresAt <= Date.now()) {
+        clearRefereeSession('裁判碼已到期，請向主控索取新邀請及裁判碼。');
+        return;
+      }
+      $('join').disabled = true;
+      $('status').textContent = '正在恢復裁判連線…';
+      try {
+        const relay = await ArenaRefereeRelay.resume(root, saved.room, saved.key);
+        await connectReferee(relay, saved.invite, saved.uid, true);
+      } catch {
+        clearRefereeSession('原有裁判連線已失效，請重新輸入裁判碼。');
+      } finally {
+        $('join').disabled = false;
+      }
+    }
+    async function connectReferee(relay, invite, uid, restoring) {
+      const state = relay.ref.child('state');
+      let first;
+      let timeout;
+      try {
+        first = await Promise.race([
+          state.once('value'),
+          new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error('offline')), 8000); })
+        ]);
+      } catch (error) {
+        if (!restoring || error.code === 'PERMISSION_DENIED') throw error;
+        $('status').textContent = '目前無法恢復連線，網路恢復後會再試。';
+        return;
+      } finally {
+        clearTimeout(timeout);
+      }
+      const session = await relay.unpack(first.val(), 'state');
+      if (!session.expiresAt || session.expiresAt <= Date.now()) throw new Error('expired');
+      relay.server = session.server === true;
+      room = relay;
+      user = {uid};
+      saveConnection({room:relay.room, key:relay.serverKey, uid, invite, expiresAt:session.expiresAt});
+      $('status').textContent = '';
+      $('refereeCode').value = '';
+      $('codeForm').hidden = true;
+      $('logout').hidden = false;
+      $('refereeStages').hidden = false;
+      expiryTimer = setTimeout(() => clearRefereeSession('裁判碼已到期，請向主控索取新邀請及裁判碼。'), session.expiresAt - Date.now());
+      let version = 0;
+      state.on('value', async snapshot => {
+        const current = ++version;
+        try {
+          const data = await relay.unpack(snapshot.val(), 'state');
+          if (room !== relay || current !== version) return;
+          if (data.expiresAt <= Date.now()) throw new Error('expired');
+          bracket = data.bracket;
+          finals = data.finals;
+          let scoreNotice = '';
+          if (active && !active.closingAction) {
+            const selection = active.selection;
+            const isFinal = selection.stage === 'D';
+            const match = isFinal ? finals?.matches?.[selection.match] : bracket?.rounds?.[selection.round]?.[selection.match];
+            const epoch = isFinal ? finals?.epoch : bracket?.refereeEpoch;
+            if (epoch !== selection.epoch || match?.p1?.id !== selection.p1 ||
+                match?.p2?.id !== selection.p2 || match?.refereeUid !== user.uid ||
+                match?.run !== selection.run || !match?.playing) {
+              if ($('scoreDialog').open) {
+                const pending = active.savedRevision < active.revision;
+                scoreNotice = match && !match.playing && !match.winner && match.winnerId == null
+                  ? '此場已取消開打。' : '此場狀態已更新。';
+                if (pending) scoreNotice += ` 本機比分 ${active.scores.join('：')}、失誤 ${active.faults.join('：')} 尚未確認同步。`;
+                $('scoreDialog').close();
+              }
+              active = null;
+            }
+          }
+          if (scoreNotice) $('status').textContent = scoreNotice;
+          renderSchedule();
+        } catch {
+          if (room === relay && current === version) clearRefereeSession('裁判碼已停用或主控已離線，請向主控確認。');
+        }
+      }, () => {
+        if (room === relay) clearRefereeSession('無法讀取裁判賽程，請通知主控。');
+      });
     }
     function renderMatchLabel(target, round, match) {
       const tag = element('span', `第 ${round+1} 輪`, 'round-tag');
@@ -625,7 +675,7 @@
     $('cancelStart').onclick = cancelRefereeStart;
     $('share').onclick = () => {
       const shareURL = new URL(location.pathname, location.origin === 'null' ? 'https://ycybeytools.vercel.app' : location.origin);
-      const invite = getInvitation();
+      const invite = readConnection()?.invite || getInvitation();
       if (room && !room.server && ArenaRefereeRelay.validInvite(invite)) shareURL.hash = 'invite=' + invite;
       const url = location.protocol === 'file:' ? 'https://ycybeytools.vercel.app/referee.html' : shareURL.href;
       $('shareUrl').textContent = url;
@@ -644,7 +694,11 @@
       $('nativeShare').hidden = false;
       $('nativeShare').onclick = () => navigator.share({ title:'Beytools 裁判工具', url:$('shareUrl').textContent }).catch(()=>{});
     }
-    try { installRelay(); }
+    window.addEventListener('online', restoreReferee);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') restoreReferee();
+    });
+    try { installRelay(); restoreReferee(); }
     catch { $('status').textContent = '雲端套件未載入，請檢查連線並重新整理。';$('join').disabled = true; }
   </script>
 </body>

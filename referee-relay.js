@@ -24,10 +24,16 @@ const ArenaRefereeRelay = (() => {
         const secret = invite + ':' + code;
         const [name, material] = await Promise.all([digest('a7-room-v2:' + secret), digest('a7-key-v2:' + secret)]);
         const room = Array.from(new Uint8Array(name), byte => byte.toString(16).padStart(2, '0')).join('');
+        const serverKey = Array.from(new Uint8Array(material), byte => byte.toString(16).padStart(2, '0')).join('');
+        return resume(root, room, serverKey);
+    }
+    async function resume(root, room, serverKey) {
+        if (!/^[a-f0-9]{64}$/.test(room) || !/^[a-f0-9]{64}$/.test(serverKey)) throw new Error('invalid-relay');
+        const material = Uint8Array.from(serverKey.match(/../g), byte => parseInt(byte, 16));
         const key = await crypto.subtle.importKey('raw', material, {name:'AES-GCM'}, false, ['encrypt','decrypt']);
         return {
             room,
-            serverKey: Array.from(new Uint8Array(material), byte => byte.toString(16).padStart(2, '0')).join(''),
+            serverKey,
             ref: root.child('refereeTemporary/' + room),
             async pack(value, context) {
                 const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -79,5 +85,5 @@ const ArenaRefereeRelay = (() => {
         });
     }
 
-    return { random, numericCode, validInvite, open, chooseCancellation };
+    return { random, numericCode, validInvite, open, resume, chooseCancellation };
 })();
