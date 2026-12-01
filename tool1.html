@@ -17,7 +17,7 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="referee-relay.js?v=3"></script>
-    <script src="referee-match-engine.js"></script>
+    <script src="referee-match-engine.js?v=25"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
     <script>
@@ -345,6 +345,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <button onclick="setTournamentSize(16)" id="sizeBtn16" class="p-4 rounded-xl border border-bey-border bg-bey-dark hover:border-bey-accent transition-all text-center group"><div class="font-orbitron font-black text-xl text-white">16 人賽制</div><div class="text-[11px] text-neutral-400 mt-1">自動選擇決賽人數</div></button>
                     <button onclick="setTournamentSize(24)" id="sizeBtn24" class="p-4 rounded-xl border border-bey-border bg-bey-dark hover:border-bey-accent transition-all text-center group"><div class="font-orbitron font-black text-xl text-white">24 人賽制</div><div class="text-[11px] text-neutral-400 mt-1">自動選擇決賽人數</div></button>
+                    <button type="button" onclick="setTournamentSize(25, true)" id="special25Btn" aria-pressed="false" class="p-4 rounded-xl border border-bey-border bg-bey-dark hover:border-bey-accent text-center"><div class="font-orbitron font-black text-xl text-white">25 人＋敗部復活</div><div class="text-[11px] text-neutral-400 mt-1">限定 25 人 · 3 人復活 · 四強排名賽</div></button>
                     <div id="customSizeCard" class="p-3 rounded-xl border border-bey-border bg-bey-dark space-y-2"><label for="customTournamentSize" class="block font-bold text-sm text-bey-gold">自訂人數賽制</label><div class="flex gap-2"><input id="customTournamentSize" type="number" min="2" max="128" value="16" inputmode="numeric" class="w-full min-w-0 bg-bey-card border border-neutral-600 rounded-lg px-2 py-2 text-white text-sm" aria-label="自訂參賽人數"><button onclick="applyCustomTournamentSize()" class="shrink-0 bg-bey-accent text-bey-dark font-bold rounded-lg px-3 text-xs">套用</button></div><p class="text-[10px] text-neutral-400">2～128 人；依實際抽籤人數選擇輪空最少的路線</p></div>
                 </div>
 
@@ -707,6 +708,7 @@
         // Global State
         let players = [];
         let tournamentSize = 16;
+        let special25 = false;
         let assignedSeeds = [];
         let bracketData = { rounds: [] };
         let top3Data = { players: [], matches: [] };
@@ -816,6 +818,7 @@
                         cStationCount = normalizeCStationCount(cloudData.cStationCount);
                         assignedSeeds = cloudData.assignedSeeds || [];
                         bracketData = cloudData.bracketData || { rounds: [] };
+                        special25 = tournamentSize === 25 && (cloudData.special25 ?? bracketData.special25) === true;
                         let keptFinal = null;
                         if (activeDModalIdx !== null) {
                             const currentFinal = top3Data.matches?.[activeDModalIdx];
@@ -1447,7 +1450,7 @@
                 p1:match.p1 && {id:match.p1.id,name:match.p1.name},
                 p2:match.p2 && {id:match.p2.id,name:match.p2.name},
                 winner:match.winner && {id:match.winner.id,name:match.winner.name},
-                station:match.station, stationSequence:match.stationSequence, playing:match.playing,
+                drawGroup:match.drawGroup, station:match.station, stationSequence:match.stationSequence, playing:match.playing,
                 refereeUid:match.refereeUid, run:match.refereeRun,
                 hasRecord:refereeMatchHasRecord(match, 'C'), ...matchProgress(match, 'C')
             })));
@@ -1463,7 +1466,7 @@
                 }))
             } : null;
             const snapshot = {expiresAt:room.expiresAt, finals, bracket:{
-                rounds, stationCount:bracketData.stationCount, refereeEpoch:bracketData.refereeEpoch
+                rounds, roundNames:arenaRefereeEngine.roundNames(bracketData), stationCount:bracketData.stationCount, refereeEpoch:bracketData.refereeEpoch
             }};
             room.publish = room.publish.catch(()=>{}).then(async () => {
                 const encrypted = await room.pack(snapshot, 'state');
@@ -1717,6 +1720,7 @@
             const payload = {
                 players,
                 tournamentSize,
+                special25,
                 cStationCount,
                 assignedSeeds,
                 bracketData,
@@ -1725,6 +1729,7 @@
             };
             localStorage.setItem('bey_players', JSON.stringify(players));
             localStorage.setItem('bey_size', JSON.stringify(tournamentSize));
+            localStorage.setItem('bey_special25', JSON.stringify(special25));
             localStorage.setItem('bey_c_station_count', String(cStationCount));
             localStorage.setItem('bey_seeds', JSON.stringify(assignedSeeds));
             localStorage.setItem('bey_bracket', JSON.stringify(bracketData));
@@ -1770,6 +1775,8 @@
                 if (sd) assignedSeeds = JSON.parse(sd);
                 const b = localStorage.getItem('bey_bracket');
                 if (b) bracketData = JSON.parse(b);
+                const special = localStorage.getItem('bey_special25');
+                special25 = tournamentSize === 25 && (special === null ? bracketData.special25 === true : special === 'true');
                 cStationCount = normalizeCStationCount(localStorage.getItem('bey_c_station_count'));
                 const t = localStorage.getItem('bey_top3');
                 if (t) top3Data = JSON.parse(t);
@@ -2027,11 +2034,12 @@
             showToast('已重新開始抽選，本輪抽選紀錄已清空');
         }
 
-        function setTournamentSize(size) {
+        function setTournamentSize(size, revival = false) {
             tournamentSize = size;
+            special25 = size === 25 && revival;
             saveAllToStorage();
             updatePageBUI();
-            showToast(`已切換賽制規模為 ${size} 人`);
+            showToast(special25 ? '下次抽籤將採用 25 人＋敗部復活賽' : '下次抽籤將採用 ' + size + ' 人賽制');
         }
 
         function applyCustomTournamentSize() {
@@ -2062,13 +2070,17 @@
                     }
                 }
             });
+            const specialButton = document.getElementById('special25Btn');
+            specialButton.setAttribute('aria-pressed', String(special25));
+            specialButton.classList.toggle('border-bey-gold', special25);
+            specialButton.classList.toggle('bg-bey-gold/10', special25);
             const customCard = document.getElementById('customSizeCard');
-            if (customCard) customCard.classList.toggle('border-bey-gold', ![16,24].includes(tournamentSize));
+            if (customCard) customCard.classList.toggle('border-bey-gold', !special25 && ![16,24].includes(tournamentSize));
             const customInput = document.getElementById('customTournamentSize');
             if (customInput && document.activeElement !== customInput) customInput.value = tournamentSize;
             const szLbl = document.getElementById('currentSizeLabel');
             const cntLbl = document.getElementById('activePlayerCountLabel');
-            if (szLbl) szLbl.innerText = `${tournamentSize} 人賽制`;
+            if (szLbl) szLbl.innerText = special25 ? '25 人＋敗部復活' : tournamentSize + ' 人賽制';
             if (cntLbl) cntLbl.innerText = players.length;
         }
 
@@ -2081,6 +2093,7 @@
         function executeShuffleAndAssign() {
             let pool = [...players];
             if (pool.length === 0) { showToast('請先於 A 頁面新增選手'); return; }
+            if (special25 && pool.length !== 25) { showToast('特殊復活賽需要剛好 25 位選手'); return; }
             const hasFinals = !!top3Data.matches?.length;
             if ((hasFinals || bracketData.rounds?.some(round => round.some(m =>
                 m.playing || m.score1 || m.score2 || (cPlayable(m) && isCEntrant(m.winner))))) &&
@@ -2244,9 +2257,15 @@
         function confirmBracketReset() {
             const first = bracketData.rounds?.[0];
             if (!first?.length) { showToast('目前沒有可重置的對戰樹'); return; }
-            const detail = bracketData.hasLegacyPairings ? '\n舊版後續配對將依相鄰勝者重新排表。' : '';
+            const detail = bracketData.special25 ? '\n復活賽、後續正賽和四強排名賽也會一併重置。' : bracketData.hasLegacyPairings ? '\n舊版後續配對將依相鄰勝者重新排表。' : '';
             if (!confirm(`確定重置 C 頁所有輪次的比分與勝負？${detail}`)) return;
             if (bracketData.uniqueByes) {
+                if (bracketData.special25) {
+                    top3Data = {players:[],matches:[]};
+                    publicSettings.d = false;
+                    renderPublicSettings();
+                    renderTop3Section();
+                }
                 bracketData.rounds.flat().forEach(resetCResult);
                 delete bracketData.refereeEpoch;
                 propagateBracketWinners();
@@ -2422,12 +2441,14 @@
                 return;
             }
             const entrants = assignedSeeds.filter(seed => isCEntrant(seed.player));
-            const plan = planCUniqueByes(entrants.length);
+            if (special25 && entrants.length !== 25) { showToast('特殊復活賽需要剛好 25 位選手'); return; }
+            const plan = special25 ? {target:4,byes:1,pairs:[12]} : planCUniqueByes(entrants.length);
             assignedSeeds = [...entrants];
 
             const rounds = [buildCUniqueRounds(entrants, plan)[0] || []];
             bracketData = {fixedVersion:1,target:plan.target,automaticFinals:true,uniqueByes:true,
                 randomRounds:true,roundPairCounts:plan.pairs,refereeEpoch:makeRefereeEpoch(),stationCount:cStationCount,rounds};
+            if (special25) bracketData.special25 = true;
             const opening = (rounds[0] || []).filter(cPlayable);
             const stationSlots = shuffleCEntrants(opening.map((_, i) => i % cStationCount + 1));
             opening.forEach((match, i) => { match.station = stationSlots[i]; });
@@ -2722,7 +2743,8 @@
 
             container.innerHTML = '';
             const totalR = bracketData.rounds.length;
-            const roundNames = Array.from({length:totalR},(_,i)=>`第 ${i+1} 輪 (Round ${i+1})`);
+            const roundNames = arenaRefereeEngine.roundNames(bracketData) ||
+                Array.from({length:totalR},(_,i) => '第 ' + (i + 1) + ' 輪');
 
             bracketData.rounds.forEach((round, rIdx) => {
                 const col = document.createElement('div');
@@ -2786,7 +2808,8 @@
                     } else if(treeSwapMode) matchCard.classList.add('opacity-60');
                     const matchLabel = document.createElement('div');
                     matchLabel.className = 'c-match-label px-2';
-                    matchLabel.textContent = m.station ? `第 ${rIdx + 1} 輪` : cMatchVenue(m, mIdx);
+                    matchLabel.textContent = m.drawGroup ? (m.drawGroup === 1 ? '首輪勝者組' : '輪空與復活組')
+                        : m.station ? roundNames[rIdx] : cMatchVenue(m, mIdx);
                     renderCMatchStation(m, rIdx, mIdx, matchLabel);
                     if (m.playing || (m.winner && cPlayable(m))) {
                         matchLabel.append(m.playing ? ' · 比賽中' : ' · 已結束');
@@ -2805,6 +2828,11 @@
             cSidesSwapped = false;
             const m = bracketData.rounds?.[rIdx]?.[mIdx];
             if (!m) return;
+            if (bracketData.special25 && m.winner && (arenaRefereeEngine.finalsStarted(top3Data) ||
+                bracketData.rounds.slice(rIdx + 1).some(round => round.some(hasCPlay)))) {
+                showToast('後續場次已開打，無法變更這場結果');
+                return;
+            }
             if (m.playing && m.refereeUid) {
                 showToast('裁判正在計分。需接管時，請先取消開打。');
                 return;
@@ -2825,7 +2853,7 @@
             const cancel = document.getElementById('cancelHostC');
             cancel.classList.toggle('hidden', !m.playing || !!m.winner);
             bindHostCancelButton(cancel, 'C', rIdx, mIdx, m, activeModalRef.baseline);
-            document.getElementById('modalMatchTitle').innerText = `第 ${rIdx + 1} 輪・${cMatchVenue(m, mIdx)} · 計分`;
+            document.getElementById('modalMatchTitle').innerText = (arenaRefereeEngine.roundNames(bracketData)?.[rIdx] || '第 ' + (rIdx + 1) + ' 輪') + '・' + cMatchVenue(m, mIdx) + ' · 計分';
             document.getElementById('modalP1Seed').innerText = `#${m.seed1 || '00'}`;
             document.getElementById('modalP1Name').innerText = m.p1.name;
             document.getElementById('modalP1Score').innerText = m.score1 || 0;

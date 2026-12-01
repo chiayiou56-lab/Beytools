@@ -417,7 +417,7 @@ function arenaRefereeEngine(tournament) {
             p1:match.p1 && {id:match.p1.id,name:match.p1.name},
             p2:match.p2 && {id:match.p2.id,name:match.p2.name},
             winner:match.winner && {id:match.winner.id,name:match.winner.name},
-            station:match.station, stationSequence:match.stationSequence, playing:match.playing,
+            drawGroup:match.drawGroup, station:match.station, stationSequence:match.stationSequence, playing:match.playing,
             refereeUid:match.refereeUid, run:match.refereeRun,
             hasRecord:refereeMatchHasRecord(match, 'C'), ...matchProgress(match, 'C')
         })));
@@ -433,7 +433,7 @@ function arenaRefereeEngine(tournament) {
             }))
         } : null;
         return {server:true,expiresAt, finals, bracket:{
-            rounds, stationCount:bracketData.stationCount, refereeEpoch:bracketData.refereeEpoch
+            rounds, roundNames:arenaRefereeEngine.roundNames(bracketData), stationCount:bracketData.stationCount, refereeEpoch:bracketData.refereeEpoch
         }};
     }
 
@@ -465,6 +465,9 @@ function arenaAutomaticFinals(bracket, current) {
     if (!bracket?.automaticFinals || !bracket.refereeEpoch || ![3,4].includes(bracket.target) ||
         arenaFinalsStarted(current) || current?.automaticFinalsPaused === bracket.refereeEpoch) return current;
     const existing = current?.players || [];
+    if (bracket.special25 && bracket.rounds?.length !== 5) {
+        return current?.sourceBracketEpoch === bracket.refereeEpoch ? {players:[],matches:[]} : current;
+    }
     const lastRound = bracket.rounds?.at(-1);
     if (!lastRound?.length) return current;
     const isBye = player => String(player?.id ?? '').startsWith('BYE_');
@@ -550,6 +553,7 @@ function arenaAdvanceRandomRounds(bracket) {
     const bye = player => String(player?.id ?? '').startsWith('BYE_');
     const played = match => match.playing || match.score1 || match.score2 || match.fault1 || match.fault2 ||
         (!bye(match.p1) && !bye(match.p2) && match.winner);
+    if (bracket.special25) return arenaAdvanceSpecial25(bracket, bye, played);
     const ids = players => JSON.stringify(players.map(player => String(player.id)).sort());
     const byes = new Set();
     for (let r = 0; r < rounds.length; r++) {
@@ -587,6 +591,52 @@ function arenaAdvanceRandomRounds(bracket) {
         rounds.splice(r + 1, rounds.length, arenaSeededShuffle(nextRound,`${bracket.refereeEpoch}:position:${r + 1}`));
     }
 }
+
+const arenaSpecial25Rounds = ['正賽第一輪', '復活賽第一輪', '復活賽第二輪', '正賽第二輪', '正賽第三輪'];
+
+function arenaAdvanceSpecial25(bracket, bye, played) {
+    const {rounds, refereeEpoch} = bracket;
+    const opening = rounds[0];
+    const isByeMatch = match => bye(match.p1) || bye(match.p2);
+    for (const match of opening.filter(isByeMatch)) match.winner = bye(match.p1) ? match.p2 : match.p1;
+    const winners = round => round.map(match => match.winner);
+    const ids = players => JSON.stringify(players.map(player => String(player.id)).sort());
+    function groupsFor(roundIndex) {
+        if (roundIndex === 1) return [opening.filter(match => !isByeMatch(match)).map(match =>
+            String(match.winner.id) === String(match.p1.id) ? match.p2 : match.p1)];
+        if (roundIndex === 3) return [
+            winners(opening.filter(match => !isByeMatch(match))),
+            [...winners(opening.filter(isByeMatch)), ...winners(rounds[2])]
+        ];
+        return [winners(rounds[roundIndex - 1])];
+    }
+    for (let next = 1; next < arenaSpecial25Rounds.length; next++) {
+        const existing = rounds[next];
+        const hasResults = () => rounds.slice(next).some(round => round.some(played));
+        if (winners(rounds[next - 1]).some(player => player?.id == null || bye(player))) {
+            if (existing && !hasResults()) rounds.splice(next);
+            return;
+        }
+        const groups = groupsFor(next);
+        if (existing && groups.every((group, index) => ids(group) === ids(existing
+            .filter(match => groups.length === 1 || match.drawGroup === index + 1)
+            .flatMap(match => [match.p1,match.p2])))) continue;
+        if (existing && hasResults()) return;
+        const nextRound = groups.flatMap((group, index) => {
+            const players = arenaSeededShuffle(group, [refereeEpoch,'special25',next,index,ids(group)].join(':'));
+            const matches = [];
+            for (let i = 0; i < players.length; i += 2) {
+                const match = {p1:players[i],p2:players[i + 1],score1:0,score2:0,winner:null};
+                if (groups.length > 1) match.drawGroup = index + 1;
+                matches.push(match);
+            }
+            return matches;
+        });
+        rounds.splice(next, rounds.length, nextRound);
+    }
+}
+
+arenaRefereeEngine.roundNames = bracket => bracket?.special25 ? arenaSpecial25Rounds : undefined;
 
 function arenaSeededShuffle(items, seedText) {
     const result = [...items];

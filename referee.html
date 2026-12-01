@@ -269,7 +269,8 @@
       });
     }
     function renderMatchLabel(target, round, match) {
-      const tag = element('span', `第 ${round+1} 輪`, 'round-tag');
+      const tag = element('span', bracket?.roundNames?.[round] || '第 ' + (round + 1) + ' 輪', 'round-tag');
+      if (match.drawGroup) tag.textContent += match.drawGroup === 1 ? ' · 首輪勝者組' : ' · 輪空與復活組';
       tag.dataset.tone = String(round % 6);
       target.replaceChildren(tag, element('span', `第 ${match.station} 台・第 ${match.stationSequence} 場`));
     }
