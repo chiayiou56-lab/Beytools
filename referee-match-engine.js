@@ -608,6 +608,8 @@ function arenaAdvanceSpecial25(bracket, bye, played) {
             winners(opening.filter(match => !isByeMatch(match))),
             [...winners(opening.filter(isByeMatch)), ...winners(rounds[2])]
         ];
+        if (roundIndex === 4) return [1, 2].map(group =>
+            winners(rounds[3].filter(match => match.drawGroup === group)));
         return [winners(rounds[roundIndex - 1])];
     }
     for (let next = 1; next < arenaSpecial25Rounds.length; next++) {
@@ -618,6 +620,9 @@ function arenaAdvanceSpecial25(bracket, bye, played) {
             return;
         }
         const groups = groupsFor(next);
+        // Preserve third-round pairings already drawn under the previous format.
+        if (next === 4 && existing?.every(match => match.drawGroup == null) &&
+            ids(existing.flatMap(match => [match.p1,match.p2])) === ids(groups.flat())) continue;
         if (existing && groups.every((group, index) => ids(group) === ids(existing
             .filter(match => groups.length === 1 || match.drawGroup === index + 1)
             .flatMap(match => [match.p1,match.p2])))) continue;
