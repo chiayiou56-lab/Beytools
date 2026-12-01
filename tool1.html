@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="beytools-entry" content="tool1.html">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover.0">
     <title>Beytools 陀螺賽事管理｜賽事管理</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -65,21 +65,6 @@
             box-shadow: inset 0 2px #ffffff14, 0 8px 25px #0009;
         }
         .arena-header h1 { flex-wrap: wrap; text-wrap: balance; }
-        .arena-nav {
-            background: #101013d9;
-            border-color: #55565a;
-        }
-        .arena-nav button {
-            background-image: var(--steel-grain), linear-gradient(180deg, #35363a, #1a1b1e);
-            border: 1px solid var(--steel-edge);
-            clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
-        }
-        .arena-nav button.bg-bey-accent {
-            color: #fff5f3;
-            background-image: var(--steel-grain), linear-gradient(180deg, #9c2727, #5c1719);
-            border-color: #f37d75;
-        }
-        .arena-nav button:focus-visible { outline: 2px solid white; outline-offset: -4px; }
         main section > div.bg-bey-card,
         main section > div > div.bg-bey-card,
         #matchModal > div.bg-bey-card,
@@ -137,8 +122,9 @@
         .glow-red { text-shadow: none; }
         [x-cloak] { display: none !important; }
     </style>
+<link rel="stylesheet" href="beytools-ui.css?v=1">
 </head>
-<body class="bg-bey-dark text-neutral-100 font-sans min-h-screen flex flex-col selection:bg-bey-accent selection:text-bey-dark">
+<body class="beytools-host bg-bey-dark text-neutral-100 font-sans min-h-screen flex flex-col selection:bg-bey-accent selection:text-bey-dark">
 
     <!-- Toast Notification Banner -->
     <div id="toast" class="fixed top-5 right-5 z-50 transform translate-x-full transition-all duration-300 bg-bey-card border border-bey-gold/40 text-bey-gold px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-2 text-sm font-semibold">
@@ -182,19 +168,11 @@
             </div>
 
             <!-- Page Navigation Grid (A ~ F 兩行獨立按鈕設計) -->
-            <nav class="arena-nav grid grid-cols-2 sm:grid-cols-4 gap-2 p-2 rounded-2xl border">
-                <button onclick="switchTab('A')" id="navA" class="py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center space-y-1 sm:space-y-0 sm:space-x-1.5 bg-bey-accent text-bey-dark shadow-md">
-                    <i class="fa-solid fa-users text-sm"></i><span>A 選手</span>
-                </button>
-                <button onclick="switchTab('B')" id="navB" class="py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center space-y-1 sm:space-y-0 sm:space-x-1.5 bg-bey-card border border-bey-border text-neutral-300 hover:text-white hover:border-bey-accent">
-                    <i class="fa-solid fa-shuffle text-sm"></i><span>B 抽籤</span>
-                </button>
-                <button onclick="switchTab('C')" id="navC" class="py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center space-y-1 sm:space-y-0 sm:space-x-1.5 bg-bey-card border border-bey-border text-neutral-300 hover:text-white hover:border-bey-accent">
-                    <i class="fa-solid fa-sitemap text-sm"></i><span>C 淘汰</span>
-                </button>
-                <button onclick="switchTab('E')" id="navE" class="py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center space-y-1 sm:space-y-0 sm:space-x-1.5 bg-bey-card border border-bey-border text-neutral-300 hover:text-white hover:border-bey-accent">
-                    <i class="fa-solid fa-user-check text-sm"></i><span>E 抽獎</span>
-                </button>
+            <nav class="arena-nav" aria-label="賽事管理">
+              <button type="button" id="navA" onclick="switchTab('A')" aria-controls="pageA" aria-current="page"><span class="arena-nav-letter" aria-hidden="true">A</span><span>選手</span></button>
+              <button type="button" id="navB" onclick="switchTab('B')" aria-controls="pageB"><span class="arena-nav-letter" aria-hidden="true">B</span><span>抽籤</span></button>
+              <button type="button" id="navC" onclick="switchTab('C')" aria-controls="pageC"><span class="arena-nav-letter" aria-hidden="true">C</span><span>賽程</span></button>
+              <button type="button" id="navE" onclick="switchTab('E')" aria-controls="pageE"><span class="arena-nav-letter" aria-hidden="true">E</span><span>抽獎</span></button>
             </nav>
         </div>
     </header>
@@ -1652,11 +1630,11 @@
             ['A', 'B', 'C', 'E'].forEach(id => {
                 document.getElementById(`page${id}`).classList.add('hidden');
                 const navBtn = document.getElementById(`nav${id}`);
-                navBtn.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center space-y-1 sm:space-y-0 sm:space-x-1.5 bg-bey-card border border-bey-border text-neutral-300 hover:text-white hover:border-bey-accent";
+                navBtn.removeAttribute('aria-current');
             });
             document.getElementById(`page${tabId}`).classList.remove('hidden');
             const activeBtn = document.getElementById(`nav${tabId}`);
-            activeBtn.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center space-y-1 sm:space-y-0 sm:space-x-1.5 bg-bey-accent text-bey-dark shadow-md";
+            activeBtn.setAttribute('aria-current', 'page');
 
             if (tabId === 'B') updatePageBUI();
             if (tabId === 'C') renderBracketTree();

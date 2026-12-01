@@ -1,0 +1,123 @@
+
+:root {
+  --bey-ui-bg: #101216;
+  --bey-ui-panel: #191c23;
+  --bey-ui-inset: #11141a;
+  --bey-ui-line: #555e6e;
+  --bey-ui-divider: #9ca6b6;
+  --bey-ui-text: #f4f5f7;
+  --bey-ui-muted: #aab3c1;
+  --bey-ui-red: #f25c54;
+  --bey-ui-action: #b92e29;
+}
+
+.arena-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--bey-ui-divider);
+  border-radius: 10px;
+  background: var(--bey-ui-inset);
+  box-shadow: 0 6px 20px #0006;
+}
+.arena-nav button {
+  display: flex;
+  min-width: 0;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  padding: .45rem .35rem;
+  border: 0;
+  border-radius: 0;
+  clip-path: none;
+  background: transparent;
+  color: var(--bey-ui-muted);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.arena-nav button + button { border-inline-start: 2px solid var(--bey-ui-divider); }
+.arena-nav button:hover { color: var(--bey-ui-text); background: var(--bey-ui-panel); }
+.arena-nav button[aria-current="page"] {
+  color: var(--bey-ui-text);
+  background: #321d22;
+  box-shadow: inset 0 4px var(--bey-ui-red);
+}
+.arena-nav .arena-nav-letter {
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-weight: 850;
+  line-height: 1;
+}
+.arena-nav [aria-current="page"] .arena-nav-letter {
+  color: #fff;
+  background: var(--bey-ui-action);
+  border-color: var(--bey-ui-red);
+}
+.arena-nav button:focus-visible { outline: 2px solid #fff; outline-offset: -5px; }
+
+.beytools-host main section > div.bg-bey-card,
+.beytools-host main section > div > div.bg-bey-card,
+.beytools-host #finalsPanel,
+.beytools-host #bracketTreeContainer .arena-match {
+  border-color: var(--bey-ui-line);
+}
+
+.beytools-observer, .beytools-referee { min-height: 100vh; color: var(--bey-ui-text); background: var(--bey-ui-bg); }
+.beytools-observer header, .beytools-referee header {
+  background: linear-gradient(145deg, #22252b, var(--bey-ui-bg));
+  border-bottom: 2px solid var(--bey-ui-red);
+}
+.beytools-observer header::after { background: var(--bey-ui-red); }
+.beytools-observer h1, .beytools-observer h2,
+.beytools-observer .panel:nth-of-type(2) h2, .beytools-observer .round-title {
+  color: var(--bey-ui-text);
+  text-shadow: none;
+}
+.beytools-observer header small, .beytools-referee header small { color: var(--bey-ui-muted); text-shadow: none; }
+.beytools-observer .panel, .beytools-referee .station, .beytools-referee dialog {
+  background: var(--bey-ui-panel);
+  border-color: var(--bey-ui-line);
+}
+.beytools-observer .match, .beytools-observer .round-title,
+.beytools-referee .side, .beytools-referee button {
+  background: var(--bey-ui-inset);
+  border-color: var(--bey-ui-line);
+}
+.beytools-observer .match:hover { border-color: var(--bey-ui-divider); box-shadow: none; }
+.beytools-observer .qr-trigger, .beytools-observer .qr-copy, .beytools-referee button.primary,
+.beytools-referee #refereeStages [aria-pressed="true"] {
+  color: #fff;
+  background: var(--bey-ui-action);
+  border-color: var(--bey-ui-red);
+}
+.beytools-observer .player.win { box-shadow: inset 3px 0 var(--bey-ui-red); }
+.beytools-referee button:focus-visible, .beytools-observer button:focus-visible {
+  outline: 2px solid var(--bey-ui-text);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1023px), (max-width: 1366px) and (pointer: coarse) {
+  .beytools-host { padding-bottom: calc(82px + env(safe-area-inset-bottom)); }
+  .beytools-host .arena-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 45;
+    border: 0;
+    border-top: 2px solid var(--bey-ui-divider);
+    border-radius: 0;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .beytools-host .arena-nav button {
+    min-height: 72px;
+    flex-direction: column;
+    gap: .25rem;
+  }
+}
