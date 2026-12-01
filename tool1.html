@@ -25,11 +25,11 @@
             theme: {
                 extend: {
                     colors: {
-                        'bey-dark': '#131416',
-                        'bey-card': '#202124',
-                        'bey-border': '#4b4d52',
-                        'bey-gold': '#f2f1f0',
-                        'bey-accent': '#ffaaa9',
+                        'bey-dark': '#081711',
+                        'bey-card': '#111f19',
+                        'bey-border': '#6a654e',
+                        'bey-gold': '#f5deb0',
+                        'bey-accent': '#e8c46e',
                         red: {300:'#ffc7c5', 400:'#ffa7a2', 500:'#e66a64', 600:'#d0514d', 700:'#b03b38'},
                         rose: {400:'#ffaaa9', 500:'#e66a64', 600:'#d0514d', 700:'#b03b38'},
                         neutral: {100:'#f2f1f0', 200:'#e7e5e4', 300:'#d7d5d4', 400:'#bfbdbd', 500:'#a6a4a6', 600:'#66666d', 700:'#4b4d52', 800:'#34363a', 900:'#202124', 950:'#131416'},
@@ -123,8 +123,9 @@
         [x-cloak] { display: none !important; }
     </style>
 <link rel="stylesheet" href="beytools-ui.css?v=1">
+<link rel="stylesheet" href="lkg-tools.css?v=1">
 </head>
-<body class="beytools-host bg-bey-dark text-neutral-100 font-sans min-h-screen flex flex-col selection:bg-bey-accent selection:text-bey-dark">
+<body class="beytools-host lkg-host bg-bey-dark text-neutral-100 font-sans min-h-screen flex flex-col selection:bg-bey-accent selection:text-bey-dark">
 
     <!-- Toast Notification Banner -->
     <div id="toast" class="fixed top-5 right-5 z-50 transform translate-x-full transition-all duration-300 bg-bey-card border border-bey-gold/40 text-bey-gold px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-2 text-sm font-semibold">
@@ -141,19 +142,16 @@
                     <a href="index.html" class="flex items-center justify-center w-10 h-10 rounded-xl bg-bey-dark border border-bey-gold/40 text-bey-gold hover:bg-bey-gold hover:text-bey-dark transition-all shadow-md group" title="回到首頁">
                         <i class="fa-solid fa-house text-sm group-hover:scale-110 transition-transform"></i>
                     </a>
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-red-500 to-red-400 flex items-center justify-center shadow-lg shadow-red-500/20">
-                        <i class="fa-solid fa-burst text-bey-dark text-xl"></i>
-                    </div>
                     <div>
                         <h1 class="font-orbitron font-black tracking-wider text-base sm:text-lg bg-gradient-to-r from-white via-neutral-200 to-bey-gold bg-clip-text text-transparent flex items-center gap-2">
-                            Beytools 陀螺賽事管理
+                            <span class="lkg-wordmark">LKG</span>
                             <!-- 雲端連線狀態指示燈 -->
                             <span id="cloud-status-badge" class="text-[10px] px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1 bg-red-500 text-neutral-950 shadow-2xs font-sans">
                                 <i class="fa-solid fa-cloud-slash text-[10px]"></i>
                                 <span id="cloud-status-text">本機模式</span>
                             </span>
                         </h1>
-                        <p class="text-[10px] text-neutral-400 font-orbitron tracking-widest uppercase">陀螺賽事管理系統 (雲端即時同步)</p>
+                        <p class="lkg-team-name">Beyblade X Team</p>
                     </div>
                 </div>
 
@@ -354,11 +352,36 @@
         <!-- ==================== PAGE C: 淘汰賽樹狀圖 ==================== -->
         <section id="pageC" class="space-y-6 hidden">
             <div class="bg-bey-card border border-bey-border rounded-2xl p-5 space-y-3">
-                <h2 class="font-bold text-bey-accent">📡 即時查詢公開設定</h2>
-                <p class="text-xs text-neutral-400">C、D 同一時間只公開一頁。開放其中一頁會自動關閉另一頁的觀眾查詢。</p>
+                <h2 class="font-bold text-bey-accent">觀眾即時查詢</h2>
+                <p class="text-xs text-neutral-400">公開對戰樹後，觀眾即可查看淘汰賽。開放決賽裁判計分時，觀眾頁會切到決賽。</p>
                 <div class="flex flex-wrap gap-3"><button id="publicCBtn" onclick="togglePublic('c')" class="px-4 py-3 rounded-xl font-bold bg-neutral-700 text-white">C 頁對戰樹：關閉</button><button onclick="startNewPublicContest()" class="px-4 py-3 rounded-xl font-bold bg-rose-700 text-white">開始新比賽（關閉公開）</button></div>
             </div>
             <div class="bg-bey-card border border-bey-border rounded-2xl p-6 shadow-xl space-y-4">
+                <div class="lkg-referee-card">
+                    <h2 class="font-bold text-bey-accent">裁判計分</h2>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a id="openArenaReferee" href="referee.html" target="_blank" rel="noopener" class="rounded-lg border border-bey-border bg-bey-dark px-3 py-2 text-sm font-bold">開啟裁判工具</a>
+                    <button type="button" hidden onclick="signInArenaHost()" class="rounded-lg border border-bey-border bg-bey-dark px-3 py-2 text-sm font-bold">主控登入</button>
+                    <span id="arenaRefereeStatus" class="text-xs text-neutral-400" aria-live="polite">請先登入主控台</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="makeRefereeCode" disabled onclick="setArenaRefereeCode(true)" class="rounded-lg bg-bey-accent px-3 py-2 text-sm font-bold disabled:opacity-40">產生裁判碼</button>
+                    <button type="button" id="revokeRefereeCode" disabled onclick="setArenaRefereeCode(false)" class="rounded-lg border border-bey-border px-3 py-2 text-sm font-bold disabled:opacity-40">停用裁判碼</button>
+                    <button type="button" id="shareRefereeInvite" disabled onclick="showArenaRefereeInvite()" class="rounded-lg border border-bey-border px-3 py-2 text-sm font-bold disabled:opacity-40">分享裁判邀請／QR Code</button>
+                    <span id="arenaRefereeCode" class="text-sm text-bey-gold" aria-live="polite"></span>
+                </div>
+                </div>
+                <dialog id="arenaRefereeInviteDialog" aria-labelledby="arenaRefereeInviteTitle" class="w-11/12 max-w-sm rounded-xl border border-bey-border bg-bey-card p-4 text-white">
+                    <h3 id="arenaRefereeInviteTitle" class="text-lg font-bold">裁判邀請</h3>
+                    <p class="mt-2 text-sm">請裁判掃描 QR Code 或開啟專用網址，再輸入你提供的 6 位數字。</p>
+                    <div id="arenaInviteQr" class="mx-auto my-3 w-fit rounded-lg bg-white p-2 empty:hidden"></div>
+                    <a id="arenaInviteUrl" target="_blank" rel="noopener" class="block break-all text-xs text-bey-accent"></a>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <button type="button" onclick="copyArenaRefereeInvite()" class="rounded-lg border border-bey-border px-3 py-2">複製網址</button>
+                        <form method="dialog"><button class="rounded-lg border border-bey-border px-3 py-2">關閉</button></form>
+                    </div>
+                    <p id="arenaInviteStatus" class="mt-2 text-xs" aria-live="polite"></p>
+                </dialog>
                 <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-bey-border pb-4 gap-3">
                     <div>
                         <h2 class="font-orbitron font-bold text-base text-bey-accent flex items-center space-x-2">
@@ -372,29 +395,6 @@
                         </button>
                     </div>
                 </div>
-
-                <div class="flex flex-wrap items-center gap-2">
-                    <a id="openArenaReferee" href="referee.html" target="_blank" rel="noopener" class="rounded-lg border border-bey-border bg-bey-dark px-3 py-2 text-sm font-bold">開啟裁判工具</a>
-                    <button type="button" hidden onclick="signInArenaHost()" class="rounded-lg border border-bey-border bg-bey-dark px-3 py-2 text-sm font-bold">主控登入</button>
-                    <span id="arenaRefereeStatus" class="text-xs text-neutral-400" aria-live="polite">請先登入主控台</span>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" id="makeRefereeCode" disabled onclick="setArenaRefereeCode(true)" class="rounded-lg bg-bey-accent px-3 py-2 text-sm font-bold disabled:opacity-40">產生裁判碼</button>
-                    <button type="button" id="revokeRefereeCode" disabled onclick="setArenaRefereeCode(false)" class="rounded-lg border border-bey-border px-3 py-2 text-sm font-bold disabled:opacity-40">停用裁判碼</button>
-                    <button type="button" id="shareRefereeInvite" disabled onclick="showArenaRefereeInvite()" class="rounded-lg border border-bey-border px-3 py-2 text-sm font-bold disabled:opacity-40">分享裁判邀請／QR Code</button>
-                    <span id="arenaRefereeCode" class="text-sm text-bey-gold" aria-live="polite"></span>
-                </div>
-                <dialog id="arenaRefereeInviteDialog" aria-labelledby="arenaRefereeInviteTitle" class="w-11/12 max-w-sm rounded-xl border border-bey-border bg-bey-card p-4 text-white">
-                    <h3 id="arenaRefereeInviteTitle" class="text-lg font-bold">裁判邀請</h3>
-                    <p class="mt-2 text-sm">請裁判掃描 QR Code 或開啟專用網址，再輸入你提供的 6 位數字。</p>
-                    <div id="arenaInviteQr" class="mx-auto my-3 w-fit rounded-lg bg-white p-2 empty:hidden"></div>
-                    <a id="arenaInviteUrl" target="_blank" rel="noopener" class="block break-all text-xs text-bey-accent"></a>
-                    <div class="mt-3 flex flex-wrap gap-2">
-                        <button type="button" onclick="copyArenaRefereeInvite()" class="rounded-lg border border-bey-border px-3 py-2">複製網址</button>
-                        <form method="dialog"><button class="rounded-lg border border-bey-border px-3 py-2">關閉</button></form>
-                    </div>
-                    <p id="arenaInviteStatus" class="mt-2 text-xs" aria-live="polite"></p>
-                </dialog>
                 <div class="bg-bey-dark/70 border border-bey-border rounded-xl p-4 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-3"><div class="font-bold text-sm text-bey-gold"><i class="fa-solid fa-right-left mr-2"></i>手動對調選手</div><button id="toggleTreeSwapBtn" onclick="toggleTreeSwapMode()" class="bg-bey-accent text-bey-dark rounded-lg px-4 py-2 text-xs font-bold">開啟對調模式</button></div>
                     <p id="treeSwapHint" class="text-xs text-neutral-400">開啟後，直接點選第一輪樹狀圖上的兩位選手，再按確認對調。可選輪空籤位。與輪空交換時，受影響的場次會重置比分。</p>
@@ -1652,6 +1652,7 @@
                 const button = document.getElementById(id);
                 if (!button) continue;
                 if (key === 'd') button.hidden = !top3Data.refereeOpen && !publicSettings.d;
+                button.setAttribute('aria-pressed', String(publicSettings[key]));
                 button.textContent = label + '：' + (publicSettings[key] ? '公開中' : '關閉');
                 button.className = 'px-4 py-3 rounded-xl font-bold text-white ' + (publicSettings[key] ? 'bg-red-700' : 'bg-neutral-700');
             }

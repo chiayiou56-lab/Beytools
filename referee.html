@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Beytools｜裁判工具</title>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
   <script src="referee-relay.js?v=4"></script>
@@ -41,9 +41,14 @@
     #shareUrl{overflow-wrap:anywhere;margin:8px 0;color:#eee}#status,#scoreStatus,#shareStatus{min-height:1.5em}
     @media(max-width:360px){button{padding-inline:8px}.side{padding:5px}}
   </style>
-<link rel="stylesheet" href="beytools-ui.css?v=1"></head>
-<body class="beytools-referee">
-  <header><div><small>Beytools 陀螺競技場</small><h1>裁判工具</h1></div></header>
+<link rel="stylesheet" href="beytools-ui.css?v=1"><link rel="stylesheet" href="lkg-tools.css?v=1">
+</head>
+<body class="beytools-referee lkg-referee">
+  <header><div class="lkg-referee-heading">
+    <div class="lkg-wordmark">LKG</div>
+    <div class="lkg-team-name">Beyblade X Team</div>
+    <h1>裁判工具</h1>
+  </div></header>
   <main>
     <div class="toolbar">
       <button id="logout" type="button" hidden>離開裁判台</button>
@@ -62,14 +67,18 @@
     <div id="schedule"></div>
   </main>
   <dialog id="scoreDialog" aria-labelledby="scoreTitle">
+    <div class="lkg-score-brand" aria-hidden="true">
+      <span class="lkg-wordmark">LKG</span>
+      <span class="lkg-team-name">Beyblade X Team</span>
+    </div>
     <div class="heading"><h2 id="scoreTitle">對戰計分</h2><button id="closeScore" type="button">關閉</button></div>
-    <div class="toolbar">
-      <button id="cancelStart" type="button">取消開打</button>
-      <button id="swapScoreSides" type="button">⇄ 對調左右</button>
+    <div id="sides" class="sides"></div>
+    <div class="score-tools">
+      <button id="swapScoreSides" type="button">⇄ 左右對調</button>
       <button id="undoScore" type="button">復原上一筆</button>
+      <button id="cancelStart" type="button">取消開打</button>
       <button id="retryScore" type="button" hidden>重試同步</button>
     </div>
-    <div id="sides" class="sides"></div>
     <p id="scoreStatus" role="status" class="muted"></p>
     <div id="winnerConfirmation" class="toolbar" hidden>
       <span id="winnerPrompt"></span>

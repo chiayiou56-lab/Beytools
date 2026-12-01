@@ -1,0 +1,136 @@
+
+.lkg-host, .lkg-referee {
+  --lkg-gold: #eac779;
+  --lkg-border: #83714a;
+  --lkg-gold-fill: linear-gradient(165deg, #fff0ba, #dcba6b 61%, #b98b3b);
+  --lkg-panel: #102019;
+  --lkg-dark: #08150f;
+  --lkg-mint: #9be5c4;
+  background: linear-gradient(#06150bcc, #06140ce0),
+    url("lkg-arena.webp") center / cover fixed no-repeat #07140e;
+}
+.lkg-wordmark {
+  display: inline-block;
+  color: #edcc84;
+  font: italic 950 clamp(2.65rem, 5.3vw, 4.5rem)/.9 "Arial Black", system-ui, sans-serif;
+  letter-spacing: .05em;
+  background: repeating-linear-gradient(165deg, #ffffff24 0 1px, transparent 1px 4px),
+    linear-gradient(#fff3bf, #d6ab53 42%, #fff0b6 53%, #a6772e);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(1px 3px 1px #000);
+}
+.lkg-team-name {
+  color: #eee3bd;
+  font: italic 800 clamp(.8rem, 2vw, 1.125rem)/1.2 system-ui, sans-serif;
+  margin-top: .22rem;
+}
+.lkg-host .arena-header, .lkg-referee header {
+  background: linear-gradient(90deg,#062319b0,#061c1394 61%,#07190e33),
+    url("lkg-hero.webp") center / cover no-repeat #10271e;
+  border-bottom: 2px solid var(--lkg-gold);
+  box-shadow: 0 6px 24px #0008;
+}
+.lkg-host .arena-header h1 { line-height: 1; }
+.lkg-host .arena-nav {
+  --bey-ui-divider: #a68d54;
+  --bey-ui-inset: #0b1913;
+  --bey-ui-panel: #183c2c;
+  --bey-ui-muted: #eddfb7;
+  --bey-ui-red: #edc774;
+  --bey-ui-action: #eac779;
+}
+.lkg-host .arena-nav button[aria-current="page"] { color: #fff0ba; background: #154c36; }
+.lkg-host .arena-nav [aria-current="page"] .arena-nav-letter { color: #18250c; }
+
+.lkg-host #pageC > div, .lkg-host #pageE > div, .lkg-host #finalsPanel,
+.lkg-host #bracketTreeContainer .arena-match {
+  background: linear-gradient(150deg, #172b21, #0c1813);
+  border-color: var(--lkg-border);
+}
+.lkg-referee-card {
+  display: grid;
+  gap: .75rem;
+  padding: 1rem;
+  background: #0b1e15;
+  border: 1px solid var(--lkg-border);
+  border-radius: 12px;
+}
+.lkg-host #openArenaReferee, .lkg-host #publicCBtn, .lkg-host #finalsRefereeToggle,
+.lkg-referee button.primary {
+  min-height: 44px;
+  background: var(--lkg-gold-fill);
+  border: 1px solid #f4d992;
+  color: #1d1709;
+  box-shadow: inset 0 1px #fff6cd, 0 3px 6px #0006;
+}
+.lkg-host #openArenaReferee { display: inline-flex; align-items: center; }
+.lkg-host #publicCBtn[aria-pressed="true"] { background: #184d34; color: #d8f8d5; border-color: #82b591; }
+.lkg-host #bracketTreeContainer .arena-round-title {
+  background: linear-gradient(90deg, #102b1f, #1b4632);
+  color: #f5deb0;
+  border-color: var(--lkg-border);
+}
+
+.lkg-referee-heading { display: grid; justify-items: start; gap: .12rem; }
+.lkg-referee-heading h1 { margin-top: .4rem; }
+.lkg-referee .station, .lkg-referee dialog {
+  background: linear-gradient(150deg, #152c20, #0a1611);
+  border-color: var(--lkg-border);
+}
+.lkg-referee .station .match { border-top-color: #6b7156; }
+.lkg-referee #refereeStages [aria-pressed="true"] {
+  background: #164c34;
+  border-color: var(--lkg-gold);
+  color: #fff1bd;
+}
+.lkg-referee #scoreDialog { width: min(650px, calc(100% - 20px)); padding: clamp(9px, 3vw, 18px); }
+.lkg-score-brand { display: grid; justify-items: center; margin-block: .15rem .85rem; }
+.lkg-score-brand .lkg-wordmark { font-size: clamp(2.15rem, 7vw, 3.2rem); }
+.lkg-referee #scoreDialog .heading { gap: 6px; }
+.lkg-referee #scoreTitle { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
+.lkg-referee #scoreDialog .side {
+  border-color: var(--lkg-border);
+  background: linear-gradient(150deg, #10261b, #08140f);
+  padding: clamp(6px, 2vw, 12px);
+  text-align: center;
+}
+.lkg-referee #scoreDialog .side h3 { color: #fff5d7; line-height: 1.2; }
+.lkg-referee #scoreDialog .score {
+  margin-top: .3rem;
+  background: #111b15;
+  border: 1px solid var(--lkg-border);
+  border-radius: 8px;
+  color: #ffe49b;
+  font-size: clamp(2.75rem, 12vw, 4.75rem);
+  line-height: 1.04;
+}
+.lkg-referee #scoreDialog .fault { color: var(--lkg-mint); margin-top: .25rem; }
+.lkg-referee #scoreDialog .side .controls, .lkg-referee .score-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 6px;
+}
+.lkg-referee #scoreDialog .side button { min-width: 0; padding: 5px; }
+.lkg-referee #scoreDialog .side button:nth-child(-n+4) {
+  min-height: 48px;
+  font-size: 1.45rem;
+  background: #18422d;
+  color: #f6dda0;
+  border-color: var(--lkg-border);
+}
+.lkg-referee #scoreDialog .side button:nth-child(n+5),
+.lkg-referee #cancelStart, .lkg-referee #retryScore { grid-column: 1 / -1; }
+.lkg-referee #cancelStart { color: #ffc8b8; border-color: #a9745e; }
+.lkg-referee #winnerConfirmation {
+  background: #122b1d;
+  border: 1px solid var(--lkg-gold);
+  border-radius: 9px;
+  padding: .65rem;
+}
+.lkg-referee button:focus-visible, .lkg-host .arena-nav button:focus-visible { outline-color: #fff0b8; }
+@media (max-width: 600px) {
+  .lkg-host, .lkg-referee { background-attachment: scroll; }
+  .lkg-host .arena-header { background-position: 64% center; }
+  .lkg-referee #scoreDialog { max-height: calc(100dvh - 16px); }
+}
