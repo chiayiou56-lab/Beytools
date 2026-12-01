@@ -1,0 +1,5 @@
+{
+  "name": "a7-arena",
+  "private": true,
+  "engines": { "node": "22.x" }
+}
