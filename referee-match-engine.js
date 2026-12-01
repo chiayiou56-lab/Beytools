@@ -220,7 +220,7 @@ function arenaRefereeEngine(tournament) {
         }
         if (request.kind === 'cancel' || request.kind === 'touch') {
             const result = updateArenaRefereeProgress(match, request, 'D');
-            if (result.ok && request.kind === 'cancel' && normalizePublicSettings(tournament.publicSettings).d) {
+            if (result.ok && normalizePublicSettings(tournament.publicSettings).d) {
                 data.public ||= {};
                 data.public.top3Data = publicArenaFinals(finals);
             }
@@ -256,7 +256,7 @@ function arenaRefereeEngine(tournament) {
 
     function normalizePublicSettings(settings) {
         const d = settings?.d === true;
-        return { c: !d && settings?.c === true, d };
+        return { c: settings?.c === true, d };
     }
 
     function publicArenaBracket(bracket) {

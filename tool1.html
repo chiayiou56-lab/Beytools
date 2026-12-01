@@ -17,7 +17,7 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="referee-relay.js?v=3"></script>
-    <script src="referee-match-engine.js?v=26"></script>
+    <script src="referee-match-engine.js?v=27"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
     <script>
@@ -182,7 +182,7 @@
             </div>
 
             <!-- Page Navigation Grid (A ~ F 兩行獨立按鈕設計) -->
-            <nav class="arena-nav grid grid-cols-3 sm:grid-cols-6 gap-2 p-2 rounded-2xl border">
+            <nav class="arena-nav grid grid-cols-2 sm:grid-cols-4 gap-2 p-2 rounded-2xl border">
                 <button onclick="switchTab('A')" id="navA" class="py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center space-y-1 sm:space-y-0 sm:space-x-1.5 bg-bey-accent text-bey-dark shadow-md">
                     <i class="fa-solid fa-users text-sm"></i><span>A 選手</span>
                 </button>
@@ -192,14 +192,8 @@
                 <button onclick="switchTab('C')" id="navC" class="py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center space-y-1 sm:space-y-0 sm:space-x-1.5 bg-bey-card border border-bey-border text-neutral-300 hover:text-white hover:border-bey-accent">
                     <i class="fa-solid fa-sitemap text-sm"></i><span>C 淘汰</span>
                 </button>
-                <button onclick="switchTab('D')" id="navD" class="py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center space-y-1 sm:space-y-0 sm:space-x-1.5 bg-bey-card border border-bey-border text-neutral-300 hover:text-white hover:border-bey-accent">
-                    <i class="fa-solid fa-trophy text-sm"></i><span>D 決賽</span>
-                </button>
                 <button onclick="switchTab('E')" id="navE" class="py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center space-y-1 sm:space-y-0 sm:space-x-1.5 bg-bey-card border border-bey-border text-neutral-300 hover:text-white hover:border-bey-accent">
-                    <i class="fa-solid fa-user-check text-sm"></i><span>E 選手抽選</span>
-                </button>
-                <button onclick="switchTab('F')" id="navF" class="py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center space-y-1 sm:space-y-0 sm:space-x-1.5 bg-bey-card border border-bey-border text-neutral-300 hover:text-white hover:border-bey-accent">
-                    <i class="fa-solid fa-dice text-sm"></i><span>F 號碼抽獎</span>
+                    <i class="fa-solid fa-user-check text-sm"></i><span>E 抽獎</span>
                 </button>
             </nav>
         </div>
@@ -384,7 +378,7 @@
             <div class="bg-bey-card border border-bey-border rounded-2xl p-5 space-y-3">
                 <h2 class="font-bold text-bey-accent">📡 即時查詢公開設定</h2>
                 <p class="text-xs text-neutral-400">C、D 同一時間只公開一頁。開放其中一頁會自動關閉另一頁的觀眾查詢。</p>
-                <div class="flex flex-wrap gap-3"><button id="publicCBtn" onclick="togglePublic('c')" class="px-4 py-3 rounded-xl font-bold bg-neutral-700 text-white">C 頁對戰樹：關閉</button><button id="publicDBtn" onclick="togglePublic('d')" class="px-4 py-3 rounded-xl font-bold bg-neutral-700 text-white">D 頁決賽：關閉</button><button onclick="startNewPublicContest()" class="px-4 py-3 rounded-xl font-bold bg-rose-700 text-white">開始新比賽（關閉公開）</button></div>
+                <div class="flex flex-wrap gap-3"><button id="publicCBtn" onclick="togglePublic('c')" class="px-4 py-3 rounded-xl font-bold bg-neutral-700 text-white">C 頁對戰樹：關閉</button><button onclick="startNewPublicContest()" class="px-4 py-3 rounded-xl font-bold bg-rose-700 text-white">開始新比賽（關閉公開）</button></div>
             </div>
             <div class="bg-bey-card border border-bey-border rounded-2xl p-6 shadow-xl space-y-4">
                 <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-bey-border pb-4 gap-3">
@@ -436,11 +430,7 @@
                     </div>
                 </div>
             </div>
-        </section>
-
-        <!-- ==================== PAGE D: 決賽快捷入口 ==================== -->
-        <section id="pageD" class="space-y-6 hidden">
-            <div id="finalsPanel" class="bg-bey-card border border-bey-border rounded-2xl p-6 shadow-xl space-y-6">
+                    <div id="finalsPanel" class="bg-bey-card border border-bey-border rounded-2xl p-6 shadow-xl space-y-6">
                 <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-bey-border pb-4 gap-3">
                     <div>
                         <h2 class="font-orbitron font-bold text-base text-bey-gold flex items-center space-x-2">
@@ -469,7 +459,8 @@
                         <h3 class="font-orbitron font-bold text-xs text-neutral-300">決賽對戰清單</h3>
                         <div class="rounded-xl border border-bey-border bg-bey-dark/60 p-3 space-y-2">
                             <button type="button" id="finalsRefereeToggle" onclick="toggleFinalsReferees()" aria-pressed="false" class="rounded-lg bg-bey-accent px-3 py-2 text-sm font-bold text-bey-dark disabled:opacity-40">開放裁判計分</button>
-                            <p class="text-xs text-neutral-400">每場可指定台號。裁判計分與觀眾公開分開設定。</p>
+                            <button type="button" id="publicDBtn" onclick="togglePublic('d')" hidden class="rounded-lg border border-bey-border px-3 py-2 text-sm font-bold">決賽公開</button>
+                            <p class="text-xs text-neutral-400">開放裁判計分時，觀眾頁會切到決賽。每場可指定台號。</p>
                             <div id="finalsRefereeAssignments" class="flex flex-wrap gap-2"></div>
                         </div>
                         <div id="rrMatchesContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -491,9 +482,8 @@
             </div>
         </section>
 
-        <!-- ==================== PAGE E: 隨機選手抽選 ==================== -->
-        <section id="pageE" class="space-y-6 hidden">
-            <div class="bg-bey-card border border-bey-border rounded-2xl p-6 sm:p-8 shadow-xl max-w-2xl mx-auto space-y-6">
+        <section id="pageE" class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start hidden">
+            <div class="bg-bey-card border border-bey-border rounded-2xl p-6 sm:p-8 shadow-xl min-w-0 space-y-6">
                 <div class="border-b border-bey-border pb-4 text-center">
                     <h2 class="font-orbitron font-bold text-lg text-bey-gold flex items-center justify-center space-x-2">
                         <i class="fa-solid fa-user-check"></i><span>參賽選手隨機抽選</span>
@@ -513,18 +503,16 @@
                     <div id="fDrawnPlayerCount" class="text-xs text-neutral-400 mt-3">已抽選：0 人</div>
                 </div>
 
+                <p id="fDrawHistory" class="text-xs text-neutral-400 break-words" aria-live="polite">尚無抽選紀錄</p>
+
                 <div class="flex flex-col sm:flex-row gap-3">
                     <button id="fDrawButton" onclick="executeRandomPlayerDraw()" class="flex-1 w-full py-4 bg-gradient-to-r from-red-500 via-red-400 to-red-500 hover:from-red-400 hover:to-red-400 text-bey-dark font-orbitron font-black text-sm uppercase tracking-wider rounded-xl shadow-xl transition-all flex items-center justify-center space-x-2">
                         <i class="fa-solid fa-wand-magic-sparkles text-base"></i><span>隨機抽選一名選手</span>
                     </button>
-                    <button onclick="resetRandomPlayerDraw()" class="px-5 py-4 bg-neutral-800 hover:bg-neutral-700 border border-neutral-600 text-neutral-300 font-bold text-xs rounded-xl transition-all">重新抽選</button>
+                    <button onclick="resetRandomPlayerDraw()" class="px-5 py-4 bg-neutral-800 hover:bg-neutral-700 border border-neutral-600 text-neutral-300 font-bold text-xs rounded-xl transition-all">重設選手抽選</button>
                 </div>
             </div>
-        </section>
-
-        <!-- ==================== PAGE F: 隨機號碼抽獎 ==================== -->
-        <section id="pageF" class="space-y-6 hidden">
-            <div class="bg-bey-card border border-bey-border rounded-2xl p-6 sm:p-8 shadow-xl max-w-2xl mx-auto space-y-6">
+                    <div class="bg-bey-card border border-bey-border rounded-2xl p-6 sm:p-8 shadow-xl min-w-0 space-y-6">
                 <div class="border-b border-bey-border pb-4 text-center sm:text-left">
                     <h2 class="font-orbitron font-bold text-lg text-bey-gold flex items-center justify-center sm:justify-start space-x-2">
                         <i class="fa-solid fa-dice"></i><span>隨機號碼抽獎專區</span>
@@ -1372,7 +1360,7 @@
             }
             if (request.kind === 'cancel' || request.kind === 'touch') {
                 const result = updateArenaRefereeProgress(match, request, 'D');
-                if (result.ok && request.kind === 'cancel' && normalizePublicSettings(tournament.publicSettings).d) {
+                if (result.ok && normalizePublicSettings(tournament.publicSettings).d) {
                     data.public ||= {};
                     data.public.top3Data = publicArenaFinals(finals);
                 }
@@ -1661,49 +1649,47 @@
         }
 
         function switchTab(tabId) {
-            ['A', 'B', 'C', 'D', 'E', 'F'].forEach(id => {
+            ['A', 'B', 'C', 'E'].forEach(id => {
                 document.getElementById(`page${id}`).classList.add('hidden');
                 const navBtn = document.getElementById(`nav${id}`);
                 navBtn.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center space-y-1 sm:space-y-0 sm:space-x-1.5 bg-bey-card border border-bey-border text-neutral-300 hover:text-white hover:border-bey-accent";
             });
             document.getElementById(`page${tabId}`).classList.remove('hidden');
-            if (tabId === 'C' || tabId === 'D') {
-                document.getElementById(`page${tabId}`).append(document.getElementById('finalsPanel'));
-            }
             const activeBtn = document.getElementById(`nav${tabId}`);
             activeBtn.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center space-y-1 sm:space-y-0 sm:space-x-1.5 bg-bey-accent text-bey-dark shadow-md";
 
             if (tabId === 'B') updatePageBUI();
             if (tabId === 'C') renderBracketTree();
-            if (tabId === 'C' || tabId === 'D') renderTop3Section();
+            if (tabId === 'C') renderTop3Section();
             if (tabId === 'E') renderRandomPlayerDrawUI();
         }
 
         function normalizePublicSettings(settings) {
             const d = settings?.d === true;
-            return { c: !d && settings?.c === true, d };
+            return { c: settings?.c === true, d };
         }
 
         function renderPublicSettings() {
-            for (const [key, id, label] of [['c','publicCBtn','C 頁對戰樹'], ['d','publicDBtn','D 頁決賽']]) {
+            for (const [key, id, label] of [['c','publicCBtn','C 頁對戰樹'], ['d','publicDBtn','決賽公開']]) {
                 const button = document.getElementById(id);
                 if (!button) continue;
+                if (key === 'd') button.hidden = !top3Data.refereeOpen && !publicSettings.d;
                 button.textContent = label + '：' + (publicSettings[key] ? '公開中' : '關閉');
                 button.className = 'px-4 py-3 rounded-xl font-bold text-white ' + (publicSettings[key] ? 'bg-red-700' : 'bg-neutral-700');
             }
         }
         function togglePublic(key) {
             if (!isCloudConnected) { showToast('請先連線雲端，才能設定公開狀態'); return; }
-            const opening = !publicSettings[key];
-            publicSettings = { c: opening && key === 'c', d: opening && key === 'd' };
+            if (key === 'd' && !top3Data.refereeOpen && !publicSettings.d) return;
+            publicSettings[key] = !publicSettings[key];
             renderPublicSettings(); saveAllToStorage();
         }
         function startNewPublicContest() {
             if (!isCloudConnected) { showToast('請先連線雲端，才能關閉公開'); return; }
-            if (!confirm('確定開始新比賽？將關閉 C、D 公開，保留目前選手、對戰表與比分。')) return;
+            if (!confirm('確定開始新比賽？將關閉淘汰賽和決賽公開，保留目前選手、對戰表與比分。')) return;
             publicSettings = { c: false, d: false };
             renderPublicSettings(); saveAllToStorage();
-            showToast('已送出關閉 C、D 公開的設定');
+            showToast('已送出關閉淘汰賽和決賽公開的設定');
         }
 
         function saveAllToStorage(pushToCloud = true) {
@@ -1714,6 +1700,8 @@
                 const next = arenaRefereeEngine.automaticFinals(bracketData, top3Data);
                 if (next !== top3Data) {
                     top3Data = next;
+                    if (!top3Data.refereeOpen) publicSettings.d = false;
+                    renderPublicSettings();
                     renderTop3Section();
                 }
             }
@@ -1948,18 +1936,28 @@
             });
         }
 
-        let fDrawnPlayerIds = [];
+        const playerDrawStorageKey = 'bey_lottery_drawn_players';
+        let playerDrawHistory = [];
+        try {
+            const saved = JSON.parse(localStorage.getItem(playerDrawStorageKey) || '[]');
+            if (Array.isArray(saved)) playerDrawHistory = saved.filter(player => player?.id != null && typeof player.name === 'string');
+        } catch (error) { console.warn('無法讀取選手抽選紀錄', error); }
         let fDrawAnimationTimer = null;
         let fDrawInProgress = false;
 
         function renderRandomPlayerDrawUI() {
             const allPlayers = Array.isArray(players) ? players : [];
-            const drawnIds = new Set(fDrawnPlayerIds);
+            const drawnIds = new Set(playerDrawHistory.map(player => player.id));
             const remainingPlayers = allPlayers.filter(p => !drawnIds.has(p.id));
             const countEl = document.getElementById('fPlayerCount');
             const drawnCountEl = document.getElementById('fDrawnPlayerCount');
+            document.getElementById('fDrawHistory').textContent = playerDrawHistory.length
+                ? '已抽選：' + playerDrawHistory.map(player => player.name).join('、') : '尚無抽選紀錄';
+            if (!fDrawInProgress && playerDrawHistory.length) {
+                document.getElementById('fRandomPlayerDisplay').textContent = playerDrawHistory.at(-1).name;
+            }
             if (countEl) countEl.innerText = `${allPlayers.length} 人`;
-            if (drawnCountEl) drawnCountEl.innerText = `已抽選：${fDrawnPlayerIds.length} 人｜剩餘：${remainingPlayers.length} 人`;
+            if (drawnCountEl) drawnCountEl.innerText = `已抽選：${playerDrawHistory.length} 人｜剩餘：${remainingPlayers.length} 人`;
             const drawButton = document.getElementById('fDrawButton');
             if (drawButton) {
                 drawButton.disabled = fDrawInProgress || remainingPlayers.length === 0;
@@ -1979,7 +1977,7 @@
                 return;
             }
 
-            const drawnIds = new Set(fDrawnPlayerIds);
+            const drawnIds = new Set(playerDrawHistory.map(player => player.id));
             const remainingPlayers = players.filter(p => !drawnIds.has(p.id));
 
             if (remainingPlayers.length === 0) {
@@ -2009,7 +2007,8 @@
                     fDrawAnimationTimer = null;
 
                     const selectedPlayer = remainingPlayers[Math.floor(Math.random() * remainingPlayers.length)];
-                    fDrawnPlayerIds.push(selectedPlayer.id);
+                    playerDrawHistory.push({id:selectedPlayer.id,name:selectedPlayer.name});
+                    localStorage.setItem(playerDrawStorageKey, JSON.stringify(playerDrawHistory));
                     display.innerText = selectedPlayer.name;
                     display.classList.remove('scale-105', 'text-bey-accent');
                     subText.innerText = `抽選完成｜此選手本輪不會再次抽中`;
@@ -2021,12 +2020,15 @@
         }
 
         function resetRandomPlayerDraw() {
+            if (fDrawInProgress) { showToast('請等待本次抽選結束'); return; }
+            if (playerDrawHistory.length && !confirm('確定清除選手抽選紀錄？')) return;
             if (fDrawAnimationTimer) {
                 clearInterval(fDrawAnimationTimer);
                 fDrawAnimationTimer = null;
             }
             fDrawInProgress = false;
-            fDrawnPlayerIds = [];
+            playerDrawHistory = [];
+            localStorage.removeItem(playerDrawStorageKey);
             document.getElementById('fRandomPlayerDisplay').innerText = '尚未抽選';
             document.getElementById('fRandomPlayerDisplay').classList.remove('scale-105', 'text-bey-accent');
             document.getElementById('fRandomPlayerSubText').innerText = '按下按鈕即可抽出一名尚未抽過的參賽選手';
@@ -2984,7 +2986,7 @@
             }
 
             if (rrType === 4) {
-                if (top3Data.players?.length && !confirm('重新抽籤將清除目前 D 頁面所有比賽結果，確定繼續？')) return;
+                if (top3Data.players?.length && !confirm('重新抽籤將清除目前 決賽所有比賽結果，確定繼續？')) return;
                 const shuffled = [...qualified];
                 for (let i = shuffled.length - 1; i > 0; i--) {
                     const j = Math.floor(Math.random() * (i + 1));
@@ -2999,7 +3001,7 @@
                         {p1:null,p2:null,s1:0,s2:0,winnerId:null}
                     ]
                 };
-                saveAllToStorage(); renderTop3Section(); switchTab('D');
+                saveAllToStorage(); renderTop3Section(); switchTab('C');
                 showToast('四強已隨機配對！準決賽勝者爭冠亞，敗者爭季殿');
                 return;
             }
@@ -3023,12 +3025,13 @@
 
             saveAllToStorage();
             renderTop3Section();
-            switchTab('D');
+            switchTab('C');
             showToast(`成功根據 C 頁面產生 ${rrType} 人循環決賽賽程！`);
         }
 
         function clearRoundRobinData() {
-            if (!confirm('確定要清除 D 頁面決賽數據嗎？')) return;
+            if (!confirm('確定要清除決賽數據嗎？')) return;
+            publicSettings.d = false;
             top3Data = { players: [], matches: [] };
             saveAllToStorage();
             renderTop3Section();
@@ -3043,7 +3046,10 @@
 
         function toggleFinalsReferees() {
             if (!top3Data.matches?.length) return;
+            if (!top3Data.refereeOpen && !isCloudConnected) { showToast('請先連線雲端，再開放裁判計分'); return; }
             top3Data.refereeOpen = !top3Data.refereeOpen;
+            publicSettings.d = top3Data.refereeOpen;
+            renderPublicSettings();
             top3Data.refereeEpoch = makeRefereeEpoch();
             if (!top3Data.refereeOpen) {
                 for (const match of top3Data.matches) {
@@ -3073,6 +3079,7 @@
             button.disabled = !top3Data.matches?.length;
             button.setAttribute('aria-pressed', String(!!top3Data.refereeOpen));
             button.textContent = top3Data.refereeOpen ? '停止裁判計分' : '開放裁判計分';
+            renderPublicSettings();
             list.replaceChildren();
             for (const [index, match] of (top3Data.matches || []).entries()) {
                 const label = document.createElement('label');

@@ -48,7 +48,9 @@ body::after{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
 header{background:linear-gradient(180deg,rgba(4,12,29,.88),rgba(6,18,36,.70));backdrop-filter:blur(4px)}
 .panel{background:rgba(9,19,39,.90);backdrop-filter:blur(8px);border-color:rgba(85,159,220,.38)}
 @media(prefers-reduced-motion:reduce){body::after{animation:none}}
-</style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script src="referee-match-engine.js?v=26"></script></head><body><header><small>BEYBLADE X TOURNAMENT</small><h1>賽事即時查詢</h1><p>淘汰賽對戰樹狀圖・決賽排行榜</p><button type="button" class="qr-trigger" id="showQrBtn">▦ 顯示本頁 QR Code</button></header><main><div class="status"><b id="state">準備連線</b> <span id="time"></span><div id="error"></div></div><section class="panel"><h2>C 頁面｜淘汰賽樹狀圖</h2><p class="sub">向左右滑動，可查看所有對戰輪次與晉級結果</p><div class="scroll"><div class="bracket" id="bracket"><div class="empty">等待賽事資料…</div></div></div></section><section class="panel"><h2>🏆 D 頁面｜決賽排行榜</h2><p class="sub">三人決賽先比勝場，再比總得分。四強排名依冠亞軍賽及季殿軍賽結果。</p><div id="leaderboard" class="empty">等待決賽資料…</div></section><footer>本頁僅供查詢，不提供修改、計分或清除功能。</footer></main><div class="qr-overlay" id="qrOverlay" role="dialog" aria-modal="true" aria-labelledby="qrTitle" aria-hidden="true"><div class="qr-dialog"><h2 id="qrTitle">掃描 QR Code 查看賽事</h2><p>使用手機相機掃描，即可開啟這個公開查詢頁面。</p><div id="qrCode" class="qr-box"></div><div id="qrUrl" class="qr-url"></div><div class="qr-actions"><button type="button" class="qr-copy" id="copyQrUrl">複製網址</button><button type="button" class="qr-close" id="closeQrBtn">關閉</button></div><p id="qrHint" aria-live="polite"></p></div></div><script>
+.finals-matches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:14px 0 20px}
+.finals-matches .match-id{font-size:12px;color:#a8b7cc;font-weight:700}
+</style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script src="referee-match-engine.js?v=27"></script></head><body><header><small>BEYBLADE X TOURNAMENT</small><h1>賽事即時查詢</h1><p>淘汰賽對戰樹狀圖・決賽排行榜</p><button type="button" class="qr-trigger" id="showQrBtn">▦ 顯示本頁 QR Code</button></header><main><div class="status"><b id="state">準備連線</b> <span id="time"></span><div id="error"></div></div><section class="panel" id="bracketPanel"><h2>淘汰賽樹狀圖</h2><p class="sub">向左右滑動，可查看所有對戰輪次與晉級結果</p><div class="scroll"><div class="bracket" id="bracket"><div class="empty">等待賽事資料…</div></div></div></section><section class="panel" id="finalsPanel" hidden><h2>決賽對戰與排行榜</h2><div id="finalsMatches" class="finals-matches"></div><p class="sub">三人決賽先比勝場，再比總得分。四強排名依冠亞軍賽及季殿軍賽結果。</p><div id="leaderboard" class="empty">等待決賽資料…</div></section><footer>本頁僅供查詢，不提供修改、計分或清除功能。</footer></main><div class="qr-overlay" id="qrOverlay" role="dialog" aria-modal="true" aria-labelledby="qrTitle" aria-hidden="true"><div class="qr-dialog"><h2 id="qrTitle">掃描 QR Code 查看賽事</h2><p>使用手機相機掃描，即可開啟這個公開查詢頁面。</p><div id="qrCode" class="qr-box"></div><div id="qrUrl" class="qr-url"></div><div class="qr-actions"><button type="button" class="qr-copy" id="copyQrUrl">複製網址</button><button type="button" class="qr-close" id="closeQrBtn">關閉</button></div><p id="qrHint" aria-live="polite"></p></div></div><script>
 (function(){
 const overlay=document.getElementById('qrOverlay'),box=document.getElementById('qrCode'),urlText=document.getElementById('qrUrl'),hint=document.getElementById('qrHint');
 const currentUrl=location.href.split('#')[0];
@@ -157,6 +159,64 @@ function renderLeaderboard(data){
     renderLegacyLeaderboard(data);
 }
 function renderLegacyLeaderboard(data){const root=$('leaderboard');root.replaceChildren();const players=Array.isArray(data?.players)?data.players:[];const matches=Array.isArray(data?.matches)?data.matches:[];if(!players.length){root.className='empty';root.textContent='尚未建立決賽名單';return}const stats=players.map(p=>{let wins=0,losses=0,ptsFor=0,ptsAgainst=0,matchPoints=0;matches.forEach(m=>{const s1=Number(m.s1)||0,s2=Number(m.s2)||0;if(m.p1?.id===p.id){ptsFor+=s1;ptsAgainst+=s2;if(m.winnerId===p.id){wins++;matchPoints+=3}else if(m.winnerId)losses++}if(m.p2?.id===p.id){ptsFor+=s2;ptsAgainst+=s1;if(m.winnerId===p.id){wins++;matchPoints+=3}else if(m.winnerId)losses++}});return {...p,wins,losses,ptsFor,ptsDiff:ptsFor-ptsAgainst,matchPoints}});stats.sort((a,b)=>b.matchPoints-a.matchPoints||b.wins-a.wins||b.ptsDiff-a.ptsDiff||b.ptsFor-a.ptsFor);root.className='table-wrap';const table=el('table'),thead=el('thead'),head=el('tr');['名次','選手','積分','勝場','敗場','總得分','得失分差'].forEach(t=>head.append(el('th','',t)));thead.append(head);table.append(thead);const tbody=el('tbody');stats.forEach((p,i)=>{const tr=el('tr');const values=[i+1,p.name||'未命名',p.matchPoints,p.wins,p.losses,p.ptsFor,(p.ptsDiff>0?'+':'')+p.ptsDiff];values.forEach((v,j)=>tr.append(el('td',j===0?'rank '+(['gold','silver','bronze'][i]||''):'',v)));tbody.append(tr)});table.append(tbody);root.append(table)}
-function start(){if(!FIREBASE_CONFIG||!FIREBASE_CONFIG.databaseURL){$('state').textContent='尚未完成雲端設定';$('error').textContent='請由管理員先在 HTML 中填入 FIREBASE_CONFIG';return}try{firebase.initializeApp(FIREBASE_CONFIG);firebase.database().ref(DATA_PATH).on('value',snap=>{const data=snap.val()||{};if(data.cOpen===true){renderBracket(data.bracketData)}else{$('bracket').replaceChildren(el('div','empty','主辦單位尚未開放查詢'))}if(data.dOpen===true){renderLeaderboard(data.top3Data)}else{$('leaderboard').className='empty';$('leaderboard').textContent='主辦單位尚未開放查詢'}$('state').textContent='● 即時連線中';$('time').textContent='｜更新於 '+new Date().toLocaleTimeString('zh-TW');$('error').textContent=''},err=>{$('state').textContent='讀取失敗';$('error').textContent=err.message})}catch(err){$('state').textContent='連線設定錯誤';$('error').textContent=err.message}}
+
+function renderFinalMatches(data) {
+  const target = $('finalsMatches');
+  target.replaceChildren();
+  const matches = Array.isArray(data?.matches) ? data.matches : [];
+  const titles = data?.format === 'four_knockout'
+    ? ['準決賽 ①','準決賽 ②','冠亞軍賽','季殿軍賽']
+    : matches.length === 1 ? ['冠亞軍賽'] : [];
+  for (const [index, match] of matches.entries()) {
+    const card = el('div','match');
+    const station = match?.refereeStation ?? 1;
+    const title = titles[index] || '循環賽第 ' + (index + 1) + ' 場';
+    card.append(el('div','match-id',title + (station ? ' · ' + station + ' 號台' : '')));
+    for (const side of [1,2]) {
+      const player = match?.['p'+side];
+      const won = player?.id != null && player.id === match.winnerId;
+      const row = el('div','player' + (won ? ' win' : ''));
+      row.append(el('span','',player?.name || '待定'),el('span','score',match?.['s'+side] ?? '—'));
+      card.append(row);
+    }
+    target.append(card);
+  }
+}
+
+function renderPublicView(data) {
+  const showFinals = data?.dOpen === true;
+  $('bracketPanel').hidden = showFinals;
+  $('finalsPanel').hidden = !showFinals;
+  if (showFinals) {
+    $('bracket').replaceChildren();
+    renderFinalMatches(data.top3Data);
+    renderLeaderboard(data.top3Data);
+  } else if (data?.cOpen === true) {
+    renderBracket(data.bracketData);
+  } else {
+    $('bracket').replaceChildren(el('div','empty','主辦單位尚未開放查詢'));
+  }
+}
+
+function start() {
+  try {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    firebase.database().ref(DATA_PATH).on('value', snapshot => {
+      renderPublicView(snapshot.val());
+      $('state').textContent = '● 即時連線中';
+      $('time').textContent = '｜更新於 ' + new Date().toLocaleTimeString('zh-TW');
+      $('error').textContent = '';
+    }, error => {
+      renderPublicView(null);
+      $('state').textContent = '讀取失敗';
+      $('time').textContent = '';
+      $('error').textContent = error.message;
+    });
+  } catch (error) {
+    renderPublicView(null);
+    $('state').textContent = '連線設定錯誤';
+    $('error').textContent = error.message;
+  }
+}
 start();
 </script></body></html>
