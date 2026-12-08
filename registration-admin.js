@@ -61,6 +61,7 @@ const arenaRegistrationAdmin = (() => {
             get('registrationWaitCapacity').value = config.waitCapacity;
             get('registrationPoster').value = '';
             status.textContent = '';
+            get('registrationCopyHelp').hidden = true;
             renderSettings(data);
             settings.showModal();
         } catch { showToast('無法讀取報名設定。'); }
@@ -81,10 +82,24 @@ const arenaRegistrationAdmin = (() => {
         });
     };
     get('copyRegistrationLink').onclick = async () => {
+        const field = get('registrationShareUrl');
+        const message = get('registrationCopyStatus');
+        field.value = new URL('/register.html',location.href).href;
+        get('registrationCopyHelp').hidden = false;
+        message.textContent = '可長按網址並選擇「拷貝」。';
         try {
-            await navigator.clipboard.writeText(new URL('/register.html',location.href).href);
-            status.textContent = '已複製公開報名連結。';
-        } catch { status.textContent = '請開啟公開報名頁後複製網址。'; }
+            await navigator.clipboard.writeText(field.value);
+            message.textContent = '已複製報名連結。';
+        } catch {
+            field.focus();
+            field.select();
+            field.setSelectionRange(0,field.value.length);
+            try {
+                if (document.execCommand('copy')) message.textContent = '已複製報名連結。';
+            } catch {
+                // The visible URL remains available for manual copying.
+            }
+        }
     };
 
     async function readPoster(file) {

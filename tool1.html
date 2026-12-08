@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="beytools-entry" content="tool1.html">
-    <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
     <title>Beytools 陀螺賽事管理｜賽事管理</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -3560,6 +3560,11 @@
       </div>
       <a href="/register.html" target="_blank" rel="noopener" class="inline-block rounded-lg border border-bey-border bg-bey-accent px-3 py-2 font-bold text-bey-dark">開啟公開報名頁</a>
       <button type="button" id="copyRegistrationLink" class="ml-3 rounded-lg border border-bey-border px-3 py-2">複製報名連結</button>
+      <div id="registrationCopyHelp" class="mt-2 rounded-lg border border-bey-border bg-bey-dark p-2" hidden>
+        <label for="registrationShareUrl" class="block text-sm">公開報名網址</label>
+        <input id="registrationShareUrl" type="url" readonly class="mt-1 w-full rounded border border-bey-border bg-bey-card p-2 text-sm">
+        <p id="registrationCopyStatus" role="status" class="mt-1 text-sm"></p>
+      </div>
       <form id="registrationSettings" class="mt-4 grid gap-3">
         <button id="registrationOpen" type="button" role="switch" aria-checked="false" class="rounded-lg border px-3 py-2 font-bold">報名已關閉</button>
         <label>正式上限 <input id="registrationCapacity" type="number" min="1" max="200" required class="w-24 rounded bg-bey-dark p-2"></label>
@@ -3580,6 +3585,6 @@
       <div id="registrationAdminList" class="grid gap-2"></div>
     </dialog>
   <script src="/arena-registration.js"></script>
-  <script src="/registration-admin.js"></script>
+  <script src="/registration-admin.js?v=copy2"></script>
 </body>
 </html>
