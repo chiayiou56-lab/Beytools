@@ -124,7 +124,8 @@ form.onsubmit = async event => {
     }
 };
 refresh();
-setInterval(() => { if (!document.hidden) refresh(); },20000);
+setInterval(() => { if (!document.hidden) refresh(); },8000);
+window.addEventListener('focus',refresh);
 document.addEventListener('visibilitychange',() => { if (!document.hidden) refresh(); });
 
 get('posterLink').onclick = () => {

@@ -12,9 +12,19 @@ const ArenaRegistration = (() => {
         const {open,capacity,waitCapacity,poster} = configOf(registration);
         const items = entriesOf(registration);
         const registered = items.filter(entry => entry.status === 'official');
-        const registeredIds = new Set(registered.map(entry => entry.id));
-        const official = [...(players || []).filter(player => !player.registrationEntry && !registeredIds.has(player.id)).map(player => player.name),
-            ...registered.map(entry => entry.name)];
+        const byId = new Map(registered.map(entry => [entry.id,entry]));
+        const included = new Set();
+        const official = [];
+        for (const player of players || []) {
+            if (included.has(player.id)) continue;
+            const entry = byId.get(player.id);
+            if (!entry && player.registrationEntry) continue;
+            official.push(entry?.name ?? player.name);
+            included.add(player.id);
+        }
+        for (const entry of registered) {
+            if (!included.has(entry.id)) official.push(entry.name);
+        }
         const waiting = items.filter(entry => entry.status === 'waitlist').map(entry => entry.name);
         return {open,capacity,waitCapacity,poster,official,waiting,remaining:Math.max(0,capacity-official.length)};
     }
