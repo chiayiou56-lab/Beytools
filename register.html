@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081711">
+<title>LKG｜賽事報名</title>
+<link rel="stylesheet" href="/registration.css">
+<script defer src="/arena-registration.js"></script>
+<script defer src="/registration-page.js"></script>
+</head>
+<body>
+<header><h1 class="sr-only">LKG BEYBLADE X 賽事報名</h1><img class="lkg-registration-hero" src="/lkg-registration-hero.jpg" alt="LKG BEYBLADE X"></header>
+<main>
+<button id="posterLink" type="button" style="padding:0;border:0;display:block" aria-label="放大比賽海報" hidden><img id="poster" alt="本場比賽海報" hidden></button>
+<dialog id="posterDialog" style="width:min(96%,960px);max-height:92dvh"><form method="dialog"><button>關閉海報</button></form><img id="posterFull" alt="放大的比賽海報" style="display:block;width:100%;height:auto"></dialog>
+<section class="counts" aria-label="報名名額">
+  <div>正式報名<strong id="officialCount">—</strong></div>
+  <div>剩餘名額<strong id="remaining">—</strong></div>
+  <div>候補<strong id="waitCount">—</strong></div>
+</section>
+<p id="availability" role="status">正在讀取報名狀態…</p>
+<form id="registrationForm" class="card" hidden>
+  <h2>填寫報名資料</h2>
+  <label for="first">第一位社群名稱</label>
+  <input id="first" maxlength="48" required placeholder="請輸入您在社群內顯示的名稱" aria-describedby="nameHelp">
+  <label for="second">第二位社群名稱（選填）</label>
+  <input id="second" maxlength="48" placeholder="請輸入您在社群內顯示的名稱" aria-describedby="nameHelp">
+  <p class="muted" id="nameHelp">請填寫您目前在社群內顯示的完整名稱，以便主辦單位核對身分及聯繫。若代他人報名，請填寫該選手本人的社群名稱。名稱填寫有誤或無法核對身分時，主辦單位得取消該筆報名。</p>
+  <div id="review" class="review" hidden>
+    <h3>名額確認</h3>
+    <ul id="assignment"></ul>
+    <p id="partial" class="muted" hidden>目前只剩一席，這次只會送出第一位。可交換順序，選擇要送出的選手。</p>
+    <div class="actions">
+      <button id="swap" type="button" hidden>交換順序</button>
+      <button id="send" class="primary" type="submit">確認送出報名</button>
+    </div>
+  </div>
+</form>
+<p id="result" role="status"></p>
+<section class="card" aria-labelledby="rosterTitle">
+  <h2 id="rosterTitle">目前報名選手</h2>
+  <h3 id="officialTitle" class="band">正式名單</h3>
+  <div id="officialList" class="columns"></div>
+  <div class="waiting">
+    <h3 id="waitingTitle" class="band">候補名單</h3>
+    <ol id="waitingList"></ol>
+  </div>
+</section>
+</main>
+</body>
+</html>

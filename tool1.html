@@ -197,6 +197,10 @@
 
         <!-- ==================== PAGE A: 選手名單與繳費管理 ==================== -->
         <section id="pageA" class="space-y-6">
+        <div class="flex flex-wrap gap-2">
+            <button id="openRegistrationManager" type="button" class="rounded-lg border border-bey-border bg-bey-card px-4 py-2 text-sm font-bold">報名管理</button>
+            <button id="openWaitlistManager" type="button" class="rounded-lg border border-bey-border bg-bey-card px-4 py-2 text-sm font-bold">管理候補</button>
+        </div>
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Left Column: Add Player & Batch Input -->
                 <div class="space-y-6">
@@ -1671,7 +1675,7 @@
             showToast('已送出關閉淘汰賽和決賽公開的設定');
         }
 
-        function saveAllToStorage(pushToCloud = true) {
+        function saveAllToStorage(pushToCloud = true, removedRegistrationIds = []) {
             if (pushToCloud && bracketData.rounds?.length && !bracketData.refereeEpoch) {
                 bracketData.refereeEpoch = makeRefereeEpoch();
             }
@@ -1712,9 +1716,13 @@
                 const publicData = structuredClone(publicPayload);
                 cloud.tournamentWrites = (cloud.tournamentWrites || Promise.resolve()).then(async () => {
                     if (arenaCloud !== cloud) return;
-                    const result = await cancelCloudHostMatch(cloud, data => ({
-                        ...data, tournament, public:publicData
-                    }), true);
+                    const result = await cancelCloudHostMatch(cloud, data => {
+                        for (const id of removedRegistrationIds) {
+                            const entry = data?.registration?.entries?.[id];
+                            if (entry?.status === 'official') entry.status = 'cancelled';
+                        }
+                        return {...data, tournament:{...tournament,players:ArenaRegistration.syncPlayers(data,tournament.players)},public:publicData};
+                    }, true);
                     if (!result.committed) throw new Error('賽事資料同步未完成');
                 }).catch(err => { console.error('雲端同步失敗:', err); showToast('公開設定或資料同步失敗，請檢查連線與資料庫權限'); });
                 return cloud.tournamentWrites;
@@ -1803,6 +1811,8 @@
         }
 
         function clearAllPlayers() {
+            const removedRegistrationIds = players.filter(player => player.registrationEntry).map(player => player.id);
+            if (removedRegistrationIds.length && !isCloudConnected) { showToast('請連線後再清空正式報名名單。'); return; }
             if (!confirm('確定要清空所有選手名單嗎？')) return;
             players = [];
             publicSettings = { c: false, d: false };
@@ -1811,7 +1821,7 @@
             bracketData = { rounds: [] };
             selectCFinalFormat();
             top3Data = { players: [], matches: [] };
-            saveAllToStorage();
+            saveAllToStorage(true, removedRegistrationIds);
             renderPlayerTable();
             renderAssignedSeeds();
             renderBracketTree();
@@ -1830,6 +1840,13 @@
         }
 
         function deletePlayer(id) {
+            if (arenaCloud?.hostAuthorized && isCloudConnected) {
+                return deleteArenaRegistrationPlayer(id);
+            }
+            if (players.find(player => player.id === id)?.registrationEntry) {
+                showToast('請連線後再取消線上報名。');
+                return;
+            }
             players = players.filter(x => x.id !== id);
             saveAllToStorage();
             renderPlayerTable();
@@ -3535,5 +3552,34 @@
         }
         renderLotteryHistory();
     </script>
+<dialog id="registrationManager" class="w-11/12 max-w-xl rounded-xl border border-bey-border bg-bey-card p-5 text-white">
+      <img class="mb-4 w-full rounded-lg" src="/lkg-registration-hero.jpg" alt="LKG BEYBLADE X" width="1200" height="600">
+      <div class="mb-4 flex items-center justify-between gap-4">
+        <h2 class="text-lg font-bold">報名管理</h2>
+        <form method="dialog"><button class="rounded-lg border border-bey-border px-3 py-2">關閉</button></form>
+      </div>
+      <a href="/register.html" target="_blank" rel="noopener" class="inline-block rounded-lg border border-bey-border bg-bey-accent px-3 py-2 font-bold text-bey-dark">開啟公開報名頁</a>
+      <button type="button" id="copyRegistrationLink" class="ml-3 rounded-lg border border-bey-border px-3 py-2">複製報名連結</button>
+      <form id="registrationSettings" class="mt-4 grid gap-3">
+        <button id="registrationOpen" type="button" role="switch" aria-checked="false" class="rounded-lg border px-3 py-2 font-bold">報名已關閉</button>
+        <label>正式上限 <input id="registrationCapacity" type="number" min="1" max="200" required class="w-24 rounded bg-bey-dark p-2"></label>
+        <label>候補上限 <input id="registrationWaitCapacity" type="number" min="0" max="100" required class="w-24 rounded bg-bey-dark p-2"></label>
+        <label>比賽海報 <input id="registrationPoster" type="file" accept="image/jpeg,image/png,image/webp" class="block max-w-full"></label>
+        <div id="registrationPosterPreview" class="relative w-36 max-w-full" hidden>
+        <img id="registrationPosterImage" alt="目前比賽海報" class="w-full rounded-lg">
+        <button id="registrationRemovePoster" type="button" aria-label="移除海報" class="absolute right-1 top-1 h-9 w-9 rounded-full border bg-black text-xl">×</button>
+      </div>
+        <button type="submit" class="rounded-lg bg-bey-accent p-2 font-bold text-bey-dark">儲存報名設定</button>
+      </form>
+      <p id="registrationAdminStatus" class="my-3 text-sm" role="status"></p>
+    </dialog>
+    <dialog id="waitlistManager" class="w-11/12 max-w-xl rounded-xl border border-bey-border bg-bey-card p-5 text-white">
+      <div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-bold">候補名單</h2>
+      <form method="dialog"><button class="rounded-lg border px-3 py-2">關閉</button></form></div>
+      <p id="waitlistAdminStatus" role="status"></p>
+      <div id="registrationAdminList" class="grid gap-2"></div>
+    </dialog>
+  <script src="/arena-registration.js"></script>
+  <script src="/registration-admin.js"></script>
 </body>
 </html>
