@@ -43,3 +43,12 @@ ol{padding:0;margin:0;list-style:none;display:grid;align-content:start;gap:7px}
 .waiting b{background:var(--gold);color:#231907;padding:2px 7px;border-radius:5px}
 #availability,#result{font-size:.95rem}
 #result:empty{display:none}
+
+main{grid-template-columns:minmax(0,1fr);padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right))}
+main > *, .card > *, .columns > *{min-width:0}
+#posterLink{width:100%;max-width:100%;overflow:hidden}
+#posterDialog{box-sizing:border-box;max-width:calc(100% - 24px);overflow:hidden auto;overscroll-behavior:contain}
+input{min-width:0;font-size:16px}
+#result{overflow-wrap:anywhere}
+.actions button{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:390px){.columns{grid-template-columns:minmax(0,1fr)}.actions button{width:100%}}

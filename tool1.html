@@ -124,6 +124,40 @@
     </style>
 <link rel="stylesheet" href="beytools-ui.css?v=1">
 <link rel="stylesheet" href="lkg-tools.css?v=1">
+<style>
+        #registrationManager, #waitlistManager {
+            box-sizing: border-box;
+            width: min(36rem, calc(100% - 24px));
+            max-width: none;
+            max-height: calc(100% - 24px);
+            max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+            padding: clamp(12px, 4vw, 20px);
+            overflow: hidden auto;
+            overscroll-behavior: contain;
+        }
+        #registrationManager::backdrop, #waitlistManager::backdrop { background: #03100bc9; }
+        #registrationManager img { display: block; max-width: 100%; height: auto; }
+        #registrationSettings { grid-template-columns: minmax(0, 1fr); }
+        #registrationSettings > *, #registrationCopyHelp, #registrationShareUrl { min-width: 0; max-width: 100%; }
+        #registrationPoster { width: 100%; min-width: 0; }
+        #registrationManager form[method="dialog"] { flex: none; }
+        #registrationManager button, #registrationManager .registration-actions a { min-height: 44px; }
+        #registrationManager .registration-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr));
+            gap: 8px;
+        }
+        #registrationManager .registration-actions > * {
+            display: grid;
+            place-items: center;
+            min-width: 0;
+            margin: 0;
+            padding-inline: 8px;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+        #registrationManager #registrationRemovePoster { width: 44px; height: 44px; }
+</style>
 </head>
 <body class="beytools-host lkg-host bg-bey-dark text-neutral-100 font-sans min-h-screen flex flex-col selection:bg-bey-accent selection:text-bey-dark">
 
@@ -3552,14 +3586,16 @@
         }
         renderLotteryHistory();
     </script>
-<dialog id="registrationManager" class="w-11/12 max-w-xl rounded-xl border border-bey-border bg-bey-card p-5 text-white">
+<dialog aria-labelledby="registrationManagerTitle" id="registrationManager" class="w-11/12 max-w-xl rounded-xl border border-bey-border bg-bey-card p-5 text-white">
       <img class="mb-4 w-full rounded-lg" src="/lkg-registration-hero.jpg" alt="LKG BEYBLADE X" width="1200" height="600">
       <div class="mb-4 flex items-center justify-between gap-4">
-        <h2 class="text-lg font-bold">報名管理</h2>
+        <h2 id="registrationManagerTitle" class="text-lg font-bold">報名管理</h2>
         <form method="dialog"><button class="rounded-lg border border-bey-border px-3 py-2">關閉</button></form>
       </div>
+      <div class="registration-actions">
       <a href="/register.html" target="_blank" rel="noopener" class="inline-block rounded-lg border border-bey-border bg-bey-accent px-3 py-2 font-bold text-bey-dark">開啟公開報名頁</a>
       <button type="button" id="copyRegistrationLink" class="ml-3 rounded-lg border border-bey-border px-3 py-2">複製報名連結</button>
+      </div>
       <div id="registrationCopyHelp" class="mt-2 rounded-lg border border-bey-border bg-bey-dark p-2" hidden>
         <label for="registrationShareUrl" class="block text-sm">公開報名網址</label>
         <input id="registrationShareUrl" type="url" readonly class="mt-1 w-full rounded border border-bey-border bg-bey-card p-2 text-sm">
