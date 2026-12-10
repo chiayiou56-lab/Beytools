@@ -394,7 +394,7 @@
             <div class="bg-bey-card border border-bey-border rounded-2xl p-5 space-y-3">
                 <h2 class="font-bold text-bey-accent">觀眾即時查詢</h2>
                 <p class="text-xs text-neutral-400">公開對戰樹後，觀眾即可查看淘汰賽。開放決賽裁判計分時，觀眾頁會切到決賽。</p>
-                <div class="flex flex-wrap gap-3"><button id="publicCBtn" onclick="togglePublic('c')" class="px-4 py-3 rounded-xl font-bold bg-neutral-700 text-white">C 頁對戰樹：關閉</button><button onclick="startNewPublicContest()" class="px-4 py-3 rounded-xl font-bold bg-rose-700 text-white">開始新比賽（關閉公開）</button></div>
+                <div class="flex flex-wrap gap-3"><button id="publicCBtn" onclick="togglePublic('c')" class="px-4 py-3 rounded-xl font-bold bg-neutral-700 text-white">C 頁對戰樹：關閉</button></div>
             </div>
             <div class="bg-bey-card border border-bey-border rounded-2xl p-6 shadow-xl space-y-4">
                 <div class="lkg-referee-card">
@@ -430,8 +430,8 @@
                         <p class="text-xs text-neutral-400 mt-1">點卡片開啟計分板。待開打的場次可點台號換台，雙方就位且有空台即可提早開打。</p>
                     </div>
                     <div class="flex items-center space-x-2">
-                        <button onclick="confirmBracketReset()" class="px-4 py-2 bg-gradient-to-r from-bey-accent to-red-600 hover:from-red-500 hover:to-red-700 text-bey-dark font-bold text-xs rounded-xl shadow-md transition-all">
-                            重置 C 頁比分
+                        <button id="clearTournamentScheduleButton" onclick="clearTournamentSchedule()" class="px-4 py-2 bg-gradient-to-r from-bey-accent to-red-600 hover:from-red-500 hover:to-red-700 text-bey-dark font-bold text-xs rounded-xl shadow-md transition-all">
+                            清空賽程
                         </button>
                     </div>
                 </div>
@@ -1533,7 +1533,7 @@
         }
 
         async function setTemporaryRefereeCode(cloud, enabled) {
-            if (!isCloudConnected || !cloud || cloud.creatingTemporaryRoom) return;
+            if (!isCloudConnected || !cloud || (cloud.creatingTemporaryRoom || cloud.clearingSchedule)) return;
             cloud.creatingTemporaryRoom = true;
             stopTemporaryReferees(cloud);
             const status = document.getElementById('arenaRefereeStatus');
@@ -1703,14 +1703,6 @@
             publicSettings[key] = !publicSettings[key];
             renderPublicSettings(); saveAllToStorage();
         }
-        function startNewPublicContest() {
-            if (!isCloudConnected) { showToast('請先連線雲端，才能關閉公開'); return; }
-            if (!confirm('確定開始新比賽？將關閉淘汰賽和決賽公開，保留目前選手、對戰表與比分。')) return;
-            publicSettings = { c: false, d: false };
-            renderPublicSettings(); saveAllToStorage();
-            showToast('已送出關閉淘汰賽和決賽公開的設定');
-        }
-
         function saveAllToStorage(pushToCloud = true, removedRegistrationIds = []) {
             if (pushToCloud && bracketData.rounds?.length && !bracketData.refereeEpoch) {
                 bracketData.refereeEpoch = makeRefereeEpoch();
@@ -2288,35 +2280,60 @@
         function displayDFault(side) { addDModalFault(dActualSide(side)); renderDSides(); }
         function displayDWinner(side) { confirmDModalWinner(dActualSide(side)); }
 
-        function confirmBracketReset() {
-            const first = bracketData.rounds?.[0];
-            if (!first?.length) { showToast('目前沒有可重置的對戰樹'); return; }
-            const detail = bracketData.special25 ? '\n復活賽、後續正賽和四強排名賽也會一併重置。' : bracketData.hasLegacyPairings ? '\n舊版後續配對將依相鄰勝者重新排表。' : '';
-            if (!confirm(`確定重置 C 頁所有輪次的比分與勝負？${detail}`)) return;
-            if (bracketData.uniqueByes) {
-                if (bracketData.special25) {
-                    top3Data = {players:[],matches:[]};
-                    publicSettings.d = false;
-                    renderPublicSettings();
-                    renderTop3Section();
-                }
-                bracketData.rounds.flat().forEach(resetCResult);
-                delete bracketData.refereeEpoch;
-                propagateBracketWinners();
-                saveAllToStorage();
-                renderBracketTree();
-                showToast('已重置 C 頁比分與勝負');
+        async function clearTournamentSchedule() {
+            const cloud = arenaCloud;
+            if (!isCloudConnected || !cloud?.hostAuthorized) {
+                showToast('請先連線雲端並登入主控，再清空賽程。');
                 return;
             }
-            for (const m of first) resetCResult(m);
-            const { target, stationCount, automaticFinals } = bracketData;
-            bracketData = { fixedVersion: 1, target, rounds: [first] };
-            if (stationCount) bracketData.stationCount = stationCount;
-            if (automaticFinals) bracketData.automaticFinals = true;
-            extendCBracket();
-            saveAllToStorage();
-            renderBracketTree();
-            showToast('已重置 C 頁比分與勝負');
+            if (cloud.clearingSchedule || cloud.creatingTemporaryRoom) return;
+            if (!confirm('確定清空賽程？將移除對戰表、比分、晉級與決賽資料，關閉即時公開並停用裁判碼。\n選手、繳費、抽籤、報名與候補名單會保留。')) return;
+            const button = document.getElementById('clearTournamentScheduleButton');
+            cloud.clearingSchedule = true;
+            button.disabled = true;
+            const closed = {c:false,d:false};
+            const emptyBracket = {rounds:[]};
+            const emptyFinals = {players:[],matches:[]};
+            const clear = async () => {
+                if (arenaCloud !== cloud || !cloud.hostAuthorized) throw new Error('主控連線已變更');
+                const result = await cancelCloudHostMatch(cloud, data => {
+                    if (arenaCloud !== cloud || !cloud.hostAuthorized) return;
+                    const root = data || {};
+                    const tournament = root.tournament || {};
+                    root.tournament = {...tournament, bracketData:emptyBracket, top3Data:emptyFinals, publicSettings:closed};
+                    root.public = {...root.public,cOpen:false,dOpen:false,bracketData:null,top3Data:null};
+                    delete root.refereeServer;
+                    delete root.refereeTemporary;
+                    return root;
+                });
+                if (!result.committed) throw new Error('賽程清空未完成');
+                if (arenaCloud !== cloud) return;
+                stopTemporaryReferees(cloud);
+                renderArenaRefereeCode(null,true);
+                document.getElementById('arenaRefereeStatus').textContent = '裁判碼已停用';
+                bracketData = emptyBracket;
+                top3Data = emptyFinals;
+                publicSettings = closed;
+                activeModalRef = {rIdx:null,mIdx:null};
+                activeDModalIdx = null;
+                for (const id of ['matchModal','dMatchModal']) document.getElementById(id)?.classList.add('hidden');
+                saveAllToStorage(false);
+                renderPublicSettings();
+                selectCFinalFormat();
+                renderBracketTree();
+                renderTop3Section();
+                showToast('已清空賽程、關閉公開並停用裁判碼');
+            };
+            const operation = (cloud.tournamentWrites || Promise.resolve()).then(clear);
+            cloud.tournamentWrites = operation.catch(() => {});
+            try { await operation; }
+            catch (error) {
+                console.error('清空賽程失敗',error);
+                showToast('無法清空賽程，請確認雲端連線後再試。');
+            } finally {
+                cloud.clearingSchedule = false;
+                button.disabled = false;
+            }
         }
 
         function shuffleCEntrants(items) {
