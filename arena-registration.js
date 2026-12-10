@@ -1,7 +1,7 @@
 'use strict';
 
 const ArenaRegistration = (() => {
-    const defaults = {open:false, capacity:25, waitCapacity:5, poster:''};
+    const defaults = {open:false, capacity:25, waitCapacity:5, poster:'', poster2:''};
     const cleanName = value => typeof value === 'string' ? value.trim() : '';
     const validName = value => value.length > 0 && value.length <= 48 && !/[\u0000-\u001f\u007f]/.test(value);
     const nameKey = name => name.normalize('NFKC').toLocaleLowerCase('zh-Hant');
@@ -9,7 +9,7 @@ const ArenaRegistration = (() => {
     const entriesOf = registration => Object.values(registration?.entries || {}).filter(entry => entry.status !== 'cancelled')
         .sort((a,b) => a.sequence - b.sequence);
     function summary(registration, players = []) {
-        const {open,capacity,waitCapacity,poster} = configOf(registration);
+        const {open,capacity,waitCapacity,poster,poster2} = configOf(registration);
         const items = entriesOf(registration);
         const registered = items.filter(entry => entry.status === 'official');
         const byId = new Map(registered.map(entry => [entry.id,entry]));
@@ -26,7 +26,7 @@ const ArenaRegistration = (() => {
             if (!included.has(entry.id)) official.push(entry.name);
         }
         const waiting = items.filter(entry => entry.status === 'waitlist').map(entry => entry.name);
-        return {open,capacity,waitCapacity,poster,official,waiting,remaining:Math.max(0,capacity-official.length)};
+        return {open,capacity,waitCapacity,poster,poster2,official,waiting,remaining:Math.max(0,capacity-official.length)};
     }
     function allocate(view, count) {
         const official = Math.min(count, view.remaining);
@@ -89,6 +89,20 @@ const ArenaRegistration = (() => {
         }
         return {result};
     }
+    function addWaitlist(root, input, id) {
+        const name = cleanName(input);
+        if (!validName(name)) return '請填寫有效的選手名稱。';
+        const view = summary(root.registration, root.tournament?.players);
+        if ([...view.official, ...view.waiting].some(existing => nameKey(existing) === nameKey(name)))
+            return '此選手已在正式或候補名單。';
+        if (view.waiting.length >= view.waitCapacity) return '候補已額滿，無法加入。';
+        const registration = root.registration ||= {};
+        const entries = registration.entries ||= {};
+        const sequence = (registration.sequence || 0) + 1;
+        entries[id] = {id, name, status:'waitlist', sequence};
+        registration.sequence = sequence;
+        return null;
+    }
     function changeEntry(root,id,action) {
         const entry = root.registration?.entries?.[id];
         if (!entry || entry.status === 'cancelled') return '此筆報名已變動。';
@@ -105,6 +119,6 @@ const ArenaRegistration = (() => {
         root.tournament.players = syncPlayers(root,root.tournament.players);
         return null;
     }
-    return {configOf,entriesOf,summary,allocate,syncPlayers,register,changeEntry};
+    return {configOf,entriesOf,summary,allocate,syncPlayers,register,addWaitlist,changeEntry};
 })();
 if (typeof module !== 'undefined') module.exports = ArenaRegistration;

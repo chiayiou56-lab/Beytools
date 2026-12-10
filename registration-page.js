@@ -42,15 +42,24 @@ function renderReview() {
 }
 
 function render() {
-    const {official,waiting,capacity,waitCapacity,remaining,open,poster} = view;
+    const {official,waiting,capacity,waitCapacity,remaining,open,poster,poster2} = view;
     get('officialCount').textContent = official.length + '／' + capacity;
     get('remaining').textContent = String(remaining);
     get('waitCount').textContent = waiting.length + '／' + waitCapacity;
-    const image = get('poster');
-    image.hidden = typeof poster !== 'string' || !(poster.startsWith('data:image/jpeg;base64,') || /^\/api\/registration-poster\?v=[a-f0-9-]{36}$/.test(poster));
-    if (!image.hidden && image.getAttribute('src') !== poster) image.src = poster;
-    get('posterLink').hidden = image.hidden;
-    if (!image.hidden) get('posterLink').dataset.source = poster;
+    const posters = get('registrationPosters');
+    let count = 0;
+    for (const [suffix,source] of [['',poster],['2',poster2]]) {
+        const image = get('poster' + suffix);
+        const button = get('posterLink' + suffix);
+        const valid = typeof source === 'string' && (source.startsWith('data:image/jpeg;base64,') ||
+            /^\/api\/registration-poster\?v=[a-f0-9-]{36}(?:&slot=2)?$/.test(source));
+        button.hidden = !valid;
+        if (!valid) continue;
+        count++;
+        if (image.getAttribute('src') !== source) image.src = source;
+    }
+    posters.hidden = count === 0;
+    posters.dataset.count = String(count);
     const full = remaining === 0 && waiting.length >= waitCapacity;
     form.hidden = !open || full;
     get('availability').textContent = !open ? '目前未開放報名。' : full ? '報名及候補皆已額滿。' :
@@ -128,7 +137,11 @@ setInterval(() => { if (!document.hidden) refresh(); },8000);
 window.addEventListener('focus',refresh);
 document.addEventListener('visibilitychange',() => { if (!document.hidden) refresh(); });
 
-get('posterLink').onclick = () => {
-    get('posterFull').src = get('posterLink').dataset.source;
-    get('posterDialog').showModal();
-};
+for (const suffix of ['', '2']) {
+    get('posterLink' + suffix).onclick = () => {
+        const image = get('poster' + suffix);
+        get('posterFull').src = image.src;
+        get('posterFull').alt = image.alt;
+        get('posterDialog').showModal();
+    };
+}

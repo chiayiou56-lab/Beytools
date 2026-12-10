@@ -139,7 +139,9 @@
         #registrationManager img { display: block; max-width: 100%; height: auto; }
         #registrationSettings { grid-template-columns: minmax(0, 1fr); }
         #registrationSettings > *, #registrationCopyHelp, #registrationShareUrl { min-width: 0; max-width: 100%; }
-        #registrationPoster { width: 100%; min-width: 0; }
+        .registration-poster-slot, .registration-poster-slot input, #addWaitlistForm input { min-width: 0; max-width: 100%; }
+        #addWaitlistForm { grid-template-columns: minmax(0, 1fr); }
+        #addWaitlistForm button { min-height: 44px; }
         #registrationManager form[method="dialog"] { flex: none; }
         #registrationManager button, #registrationManager .registration-actions a { min-height: 44px; }
         #registrationManager .registration-actions {
@@ -156,7 +158,7 @@
             text-align: center;
             overflow-wrap: anywhere;
         }
-        #registrationManager #registrationRemovePoster { width: 44px; height: 44px; }
+        #registrationManager [id^="registrationRemovePoster"] { width: 44px; height: 44px; }
 </style>
 </head>
 <body class="beytools-host lkg-host bg-bey-dark text-neutral-100 font-sans min-h-screen flex flex-col selection:bg-bey-accent selection:text-bey-dark">
@@ -3605,11 +3607,24 @@
         <button id="registrationOpen" type="button" role="switch" aria-checked="false" class="rounded-lg border px-3 py-2 font-bold">報名已關閉</button>
         <label>正式上限 <input id="registrationCapacity" type="number" min="1" max="200" required class="w-24 rounded bg-bey-dark p-2"></label>
         <label>候補上限 <input id="registrationWaitCapacity" type="number" min="0" max="100" required class="w-24 rounded bg-bey-dark p-2"></label>
-        <label>比賽海報 <input id="registrationPoster" type="file" accept="image/jpeg,image/png,image/webp" class="block max-w-full"></label>
-        <div id="registrationPosterPreview" class="relative w-36 max-w-full" hidden>
-        <img id="registrationPosterImage" alt="目前比賽海報" class="w-full rounded-lg">
-        <button id="registrationRemovePoster" type="button" aria-label="移除海報" class="absolute right-1 top-1 h-9 w-9 rounded-full border bg-black text-xl">×</button>
-      </div>
+        <div class="grid gap-3">
+          <fieldset class="registration-poster-slot rounded-lg border border-bey-border p-3">
+            <legend class="px-1 font-bold">海報 1</legend>
+            <label class="block">選擇海報 1<input id="registrationPoster1" type="file" accept="image/jpeg,image/png,image/webp" class="block w-full"></label>
+            <div id="registrationPosterPreview1" class="relative mt-2 w-36 max-w-full" hidden>
+              <img id="registrationPosterImage1" alt="目前海報 1" class="w-full rounded-lg">
+              <button id="registrationRemovePoster1" type="button" aria-label="移除海報 1" class="absolute right-1 top-1 rounded-full border bg-black text-xl">×</button>
+            </div>
+          </fieldset>
+          <fieldset class="registration-poster-slot rounded-lg border border-bey-border p-3">
+            <legend class="px-1 font-bold">海報 2</legend>
+            <label class="block">選擇海報 2<input id="registrationPoster2" type="file" accept="image/jpeg,image/png,image/webp" class="block w-full"></label>
+            <div id="registrationPosterPreview2" class="relative mt-2 w-36 max-w-full" hidden>
+              <img id="registrationPosterImage2" alt="目前海報 2" class="w-full rounded-lg">
+              <button id="registrationRemovePoster2" type="button" aria-label="移除海報 2" class="absolute right-1 top-1 rounded-full border bg-black text-xl">×</button>
+            </div>
+          </fieldset>
+        </div>
         <button type="submit" class="rounded-lg bg-bey-accent p-2 font-bold text-bey-dark">儲存報名設定</button>
       </form>
       <p id="registrationAdminStatus" class="my-3 text-sm" role="status"></p>
@@ -3617,10 +3632,16 @@
     <dialog id="waitlistManager" class="w-11/12 max-w-xl rounded-xl border border-bey-border bg-bey-card p-5 text-white">
       <div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-bold">候補名單</h2>
       <form method="dialog"><button class="rounded-lg border px-3 py-2">關閉</button></form></div>
+      <form id="addWaitlistForm" class="mb-3 grid gap-2">
+        <label for="waitlistName">選手名稱</label>
+        <input id="waitlistName" maxlength="48" required class="w-full rounded-lg border border-bey-border bg-bey-dark p-2 text-base">
+        <button id="addWaitlistButton" type="submit" disabled class="rounded-lg bg-bey-accent p-2 font-bold text-bey-dark disabled:opacity-50">加入候補</button>
+        <p id="waitlistCount" class="text-sm"></p>
+      </form>
       <p id="waitlistAdminStatus" role="status"></p>
       <div id="registrationAdminList" class="grid gap-2"></div>
     </dialog>
-  <script src="/arena-registration.js"></script>
-  <script src="/registration-admin.js?v=copy2"></script>
+  <script src="/arena-registration.js?v=dual1"></script>
+  <script src="/registration-admin.js?v=dual1"></script>
 </body>
 </html>

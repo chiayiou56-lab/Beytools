@@ -7,6 +7,10 @@ const arenaRegistrationAdmin = (() => {
     const status = get('registrationAdminStatus');
     const waitStatus = get('waitlistAdminStatus');
     const switchButton = get('registrationOpen');
+    const slots = [
+        {n:1, key:'poster', node:'registrationPoster', suffix:''},
+        {n:2, key:'poster2', node:'registrationPoster2', suffix:'&slot=2'}
+    ];
     let pending = false;
     let waitSubscription;
 
@@ -46,8 +50,12 @@ const arenaRegistrationAdmin = (() => {
         switchButton.textContent = config.open ? '報名開放中' : '報名已關閉';
         switchButton.className = 'rounded-lg border px-3 py-2 font-bold ' +
             (config.open ? 'bg-green-800 border-green-500' : 'bg-red-700 border-red-400');
-        get('registrationPosterPreview').hidden = !config.poster;
-        if (config.poster) get('registrationPosterImage').src = config.poster;
+        for (const {n,key} of slots) {
+            get('registrationPosterPreview' + n).hidden = !config[key];
+            const image = get('registrationPosterImage' + n);
+            if (config[key]) image.src = config[key];
+            else image.removeAttribute('src');
+        }
     }
 
     get('openRegistrationManager').onclick = async () => {
@@ -59,7 +67,7 @@ const arenaRegistrationAdmin = (() => {
             const config = ArenaRegistration.configOf(data);
             get('registrationCapacity').value = config.capacity;
             get('registrationWaitCapacity').value = config.waitCapacity;
-            get('registrationPoster').value = '';
+            for (const {n} of slots) get('registrationPoster' + n).value = '';
             status.textContent = '';
             get('registrationCopyHelp').hidden = true;
             renderSettings(data);
@@ -73,14 +81,16 @@ const arenaRegistrationAdmin = (() => {
             registration.config = {...ArenaRegistration.configOf(registration),open,published:open || registration.config?.published || false};
         });
     };
-    get('registrationRemovePoster').onclick = () => {
-        if (!confirm('確定從公開報名頁移除這張海報？')) return;
-        mutate(root => {
-            const registration = root.registration ||= {};
-            registration.config = {...ArenaRegistration.configOf(registration),poster:''};
-            delete root.registrationPoster;
-        });
-    };
+    for (const {n,key,node} of slots) {
+        get('registrationRemovePoster' + n).onclick = () => {
+            if (!confirm('確定從公開報名頁移除海報 ' + n + '？')) return;
+            mutate(root => {
+                const registration = root.registration ||= {};
+                registration.config = {...ArenaRegistration.configOf(registration), [key]:''};
+                delete root[node];
+            });
+        };
+    }
     get('copyRegistrationLink').onclick = async () => {
         const field = get('registrationShareUrl');
         const message = get('registrationCopyStatus');
@@ -126,19 +136,23 @@ const arenaRegistrationAdmin = (() => {
             const waitCapacity = Number(get('registrationWaitCapacity').value);
             if (!Number.isInteger(capacity) || capacity < 1 || capacity > 200 ||
                 !Number.isInteger(waitCapacity) || waitCapacity < 0 || waitCapacity > 100) return;
-            const file = get('registrationPoster').files[0];
-            const poster = file ? await readPoster(file) : null;
+            const uploads = await Promise.all(slots.map(async slot => {
+                const file = get('registrationPoster' + slot.n).files[0];
+                return file ? {...slot, poster:await readPoster(file)} : null;
+            }));
             const ok = await mutate(root => {
                 const registration = root.registration ||= {};
                 const old = ArenaRegistration.summary(registration,root.tournament?.players);
                 if (capacity < old.official.length || waitCapacity < old.waiting.length) return '上限不得低於目前名單人數。';
                 registration.config = {...ArenaRegistration.configOf(registration),capacity,waitCapacity};
-                if (poster) {
-                    root.registrationPoster = poster;
-                    registration.config.poster = '/api/registration-poster?v=' + poster.version;
+                for (const upload of uploads) {
+                    if (!upload) continue;
+                    const {key,node,suffix,poster} = upload;
+                    root[node] = poster;
+                    registration.config[key] = '/api/registration-poster?v=' + poster.version + suffix;
                 }
             },status,cloud);
-            if (ok) get('registrationPoster').value = '';
+            if (ok) for (const {n} of slots) get('registrationPoster' + n).value = '';
         } catch (error) { status.textContent = error.message; }
         finally { button.disabled = false; }
     };
@@ -148,6 +162,9 @@ const arenaRegistrationAdmin = (() => {
         target.replaceChildren();
         const summary = ArenaRegistration.summary(root?.registration,root?.tournament?.players);
         const entries = ArenaRegistration.entriesOf(root?.registration).filter(entry => entry.status === 'waitlist');
+        const full = entries.length >= summary.waitCapacity;
+        get('addWaitlistButton').disabled = full;
+        get('waitlistCount').textContent = '候補 ' + entries.length + '／' + summary.waitCapacity + (full ? ' · 已額滿' : '');
         if (!entries.length) target.textContent = '目前無候補';
         entries.forEach((entry,index) => {
             const row = document.createElement('div');
@@ -171,10 +188,24 @@ const arenaRegistrationAdmin = (() => {
             target.append(row);
         });
     }
+    get('addWaitlistForm').onsubmit = async event => {
+        event.preventDefault();
+        const field = get('waitlistName');
+        const name = field.value;
+        const id = 'WAIT_' + crypto.randomUUID();
+        if (await mutate(root => ArenaRegistration.addWaitlist(root,name,id),waitStatus)) {
+            if (field.value === name) field.value = '';
+            waitStatus.textContent = '已加入候補。';
+        }
+    };
     get('openWaitlistManager').onclick = () => {
         const cloud = arenaCloud;
         if (!cloud?.hostAuthorized) { showToast('請先登入主控並啟用雲端連線。'); return; }
         waitStatus.textContent = '';
+        get('waitlistName').value = '';
+        get('waitlistCount').textContent = '正在讀取候補名單…';
+        get('addWaitlistButton').disabled = true;
+        get('registrationAdminList').replaceChildren();
         waitlist.showModal();
         const watcher = cloud.root.on('value',snapshot => renderWaitlist(snapshot.val()));
         waitSubscription = () => cloud.root.off('value',watcher);
