@@ -803,7 +803,7 @@
                 arenaCloud = cloud;
                 const subscribeTournament = () => {
                     tournament.off('value');
-                    tournament.on('value', (snapshot) => {
+                    const applySnapshot = snapshot => {
                     if (session !== arenaCloudSession || !cloud.hostAuthorized) return;
                     const cloudData = snapshot.val();
                     cloud.latestTournament = structuredClone(cloudData);
@@ -858,7 +858,15 @@
                         document.getElementById('makeRefereeCode').disabled = false;
                         publishTemporaryBracket(cloud).catch(error => console.error('裁判賽程同步失敗', error));
                     }
-                }, error => {
+                    };
+                    cloud.applyTournamentSnapshot = applySnapshot;
+                    tournament.on('value', snapshot => {
+                        if (cloud.pendingTournamentWrites) {
+                            cloud.deferredTournamentSnapshot = snapshot;
+                            return;
+                        }
+                        applySnapshot(snapshot);
+                    }, error => {
                     if (session !== arenaCloudSession) return;
                     console.error('Firebase 讀取失敗:', error);
                     isCloudConnected = false;
@@ -1742,6 +1750,7 @@
                 const cloud = arenaCloud;
                 const tournament = structuredClone(payload);
                 const publicData = structuredClone(publicPayload);
+                cloud.pendingTournamentWrites = (cloud.pendingTournamentWrites || 0) + 1;
                 cloud.tournamentWrites = (cloud.tournamentWrites || Promise.resolve()).then(async () => {
                     if (arenaCloud !== cloud) return;
                     const result = await cancelCloudHostMatch(cloud, data => {
@@ -1752,7 +1761,20 @@
                         return {...data, tournament:{...tournament,players:ArenaRegistration.syncPlayers(data,tournament.players)},public:publicData};
                     }, true);
                     if (!result.committed) throw new Error('賽事資料同步未完成');
-                }).catch(err => { console.error('雲端同步失敗:', err); showToast('公開設定或資料同步失敗，請檢查連線與資料庫權限'); });
+                    cloud.confirmedTournamentSnapshot = result.snapshot.child('tournament');
+                    cloud.deferredTournamentSnapshot = null;
+                }).catch(err => {
+                    console.error('雲端同步失敗:', err);
+                    showToast('賽事結果未儲存，請確認連線後再操作');
+                }).finally(() => {
+                    cloud.pendingTournamentWrites--;
+                    if (cloud.pendingTournamentWrites || arenaCloud !== cloud || !cloud.hostAuthorized) return;
+                    const snapshot = cloud.deferredTournamentSnapshot || cloud.confirmedTournamentSnapshot ||
+                        {val:() => cloud.latestTournament};
+                    cloud.deferredTournamentSnapshot = null;
+                    cloud.confirmedTournamentSnapshot = null;
+                    cloud.applyTournamentSnapshot?.(snapshot);
+                });
                 return cloud.tournamentWrites;
             }
         }
