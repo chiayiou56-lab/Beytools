@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171f42"><title>水狗叔叔｜公益關主挑戰</title><style>
+*{box-sizing:border-box}body{margin:0;background:#faf5e8;color:#17213c;font:16px/1.45 system-ui,sans-serif}header{padding:22px max(16px,env(safe-area-inset-left));background:linear-gradient(115deg,#161839,#283e72);color:white;border-bottom:4px solid #57e8d0}header>div,main{max-width:1050px;margin:auto}header p,h1,h2,h3,section p{margin:0}header p{color:#70f4d9;font-weight:800}h1{font-size:clamp(24px,5vw,38px);color:#ffdf65}main{padding:16px;display:grid;gap:14px}section,details{background:#fffdf6;border:1px solid #cdd5d2;border-radius:14px;padding:14px;min-width:0}summary{cursor:pointer;font-weight:800}label{display:block;margin-top:8px;font-weight:650}input,textarea,button{font:inherit}input,textarea{width:100%;border:1px solid #a6b4b7;border-radius:8px;padding:9px;background:white;color:inherit}textarea{min-height:112px;margin-block:7px;resize:vertical}button{border:1px solid #aac3c2;border-radius:8px;min-height:46px;padding:6px 10px;background:#e6f1ef;color:#14243a;font-weight:800;cursor:pointer;touch-action:manipulation}button:disabled{opacity:.48;cursor:default}button:focus-visible,summary:focus-visible{outline:3px solid #008976;outline-offset:2px}.primary{background:#ffdd63;border-color:#d6aa28}.danger{background:#fff0e7;border-color:#cf8d7a}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}#message{min-height:1.4em;font-weight:700;color:#14594c;margin:0;overflow-wrap:anywhere}.muted{color:#48546b;font-size:.9rem}.match{background:#1b2448;color:#fff;border-color:#394e79}.match .muted{color:#d8e4f4}.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}.side{background:#24345d;border:1px solid #516992;padding:10px;border-radius:10px;text-align:center;min-width:0}.side h3{overflow-wrap:anywhere}.score{font-size:clamp(53px,11vw,92px);font-weight:900;color:#ffdf65;line-height:1.1;font-variant-numeric:tabular-nums;margin:5px 0 12px}.score-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.score-actions button{padding:4px}.win{width:100%;margin-top:8px}.fault{margin-top:6px;width:100%}.lower{display:grid;grid-template-columns:1fr 1fr;gap:12px}ol{margin:8px 0 0;padding-inline-start:26px}li{padding:4px 0;overflow-wrap:anywhere}#history{max-height:240px;overflow:auto}@media(max-width:520px){main{padding:10px}.lower{grid-template-columns:1fr}.score-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body><header><div><p>BEYBLADE X</p><h1>水狗叔叔公益關主挑戰</h1></div></header>
+<main><details id="roster" open><summary>批量報名與開場抽籤</summary><label for="host">關主姓名</label><input id="host" value="水狗叔叔" maxlength="48"><label for="names">選手名單（每行一位，最多 15 位）</label><textarea id="names" spellcheck="false" placeholder="選手一&#10;選手二"></textarea><div class="actions"><button id="add">加入名單</button><button id="start" class="primary">隨機抽籤並開始</button><button id="reset" class="danger">清空本機賽事</button></div><p id="count" class="muted"></p></details>
+<p id="message" role="status" aria-live="polite"></p><section class="match"><h2 id="match-title">等待開場抽籤</h2><p class="muted">G3 · 先得 4 分 · 裁判手動判勝</p><div class="board" id="board"></div><div class="actions"><button id="skip">跳過，排回隊尾</button><button id="undo">撤銷上一筆結果</button></div></section>
+<div class="lower"><section><h2>等候順序</h2><ol id="queue"></ol></section><section><h2>已過關</h2><ol id="passed"></ol></section></div><details><summary>比賽紀錄</summary><ol id="history"></ol></details></main>
+<script>
+'use strict';
+const storageKey='waterdog-boss-challenge-v1';
+function fresh(){return {host:'水狗叔叔',players:[],queue:[],passed:[],started:false,scores:[0,0],faults:[0,0],history:[],undo:null};}
+const nameKey=n=>n.normalize('NFKC').trim().toLowerCase();
+function addNames(s,input){
+ const names=input.split(/\r?\n/).map(n=>n.trim()).filter(Boolean);
+ if(!names.length)return '請先貼上選手名單。';
+ if(names.some(n=>n.length>48))return '每個名稱最多 48 個字。';
+ const seen=new Set(s.players.map(nameKey));seen.add(nameKey(s.host));
+ const accepted=names.filter(n=>{const k=nameKey(n);if(seen.has(k))return false;seen.add(k);return true;});
+ if(s.players.length+accepted.length>15)return '超過 15 人上限，這次未加入。';
+ s.players.push(...accepted);if(s.started)s.queue.push(...accepted);
+ return '新增 '+accepted.length+' 位，略過 '+(names.length-accepted.length)+' 筆重複名稱。';
+}
+function draw(s,random=Math.random){
+ if(s.started||!s.players.length)return false;
+ s.queue=[...s.players];
+ for(let i=s.queue.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[s.queue[i],s.queue[j]]=[s.queue[j],s.queue[i]];}
+ s.started=true;return true;
+}
+function resolve(s,type){
+ if(!s.started||!s.queue.length||!['pass','loss','skip'].includes(type))return false;
+ if(type==='skip'&&[...s.scores,...s.faults].some(Boolean))return false;
+ const {undo,...snapshot}=s;s.undo=JSON.parse(JSON.stringify(snapshot));
+ const player=s.queue.shift();s.history.push({player,type,scores:[...s.scores]});
+ if(type==='pass')s.passed.push(player);else s.queue.push(player);
+ s.scores=[0,0];s.faults=[0,0];return true;
+}
+function undoResult(s){
+ if(!s.undo||[...s.scores,...s.faults].some(Boolean))return null;
+ const previous=s.undo;previous.players=[...s.players];previous.host=s.host;
+ const included=new Set([...previous.queue,...previous.passed]);previous.queue.push(...s.players.filter(n=>!included.has(n)));
+ return {...previous,undo:null};
+}
+function score(s,side,amount){s.scores[side]=Math.max(0,s.scores[side]+amount);if(amount>0)s.faults=[0,0];}
+function fault(s,side){s.faults[side]++;if(s.faults[side]>=2)score(s,1-side,1);}
+const $=id=>document.getElementById(id);
+let s=fresh(),storageOK=true;
+try{const saved=localStorage.getItem(storageKey);if(saved)s=JSON.parse(saved);}catch{storageOK=false;}
+$('host').value=s.host;
+const matchLabels={pass:'挑戰成功',loss:'挑戰失敗',skip:'跳過'};
+function say(t){$('message').textContent=t||'';}
+function save(){try{localStorage.setItem(storageKey,JSON.stringify(s));}catch{storageOK=false;}}
+function list(target,rows,empty){target.replaceChildren();if(!rows.length){const li=document.createElement('li');li.textContent=empty;target.append(li);return;}for(const row of rows){const li=document.createElement('li');li.textContent=row;target.append(li);}}
+function render(){
+ const current=s.queue[0],playing=s.started&&!!current;
+ $('count').textContent='報名 '+s.players.length+'／15 位'+(storageOK?' · 儲存在這台裝置':' · 本機儲存無法使用');
+ $('start').disabled=s.started||!s.players.length;$('host').disabled=s.started;
+ $('match-title').textContent=playing?'第 '+(s.history.filter(x=>x.type!=='skip').length+1)+' 場挑戰':s.started?'所有選手皆已過關':'等待開場抽籤';
+ $('skip').disabled=!playing||[...s.scores,...s.faults].some(Boolean)||s.queue.length<2;
+ $('undo').disabled=!s.undo||[...s.scores,...s.faults].some(Boolean);
+ for(const [i,name] of [s.host,current||'等待挑戰者'].entries()){
+  $('side-name-'+i).textContent=name;$('score-'+i).textContent=s.scores[i];$('fault-'+i).textContent='失誤 '+s.faults[i]+'／2';
+  document.querySelectorAll('[data-side="'+i+'"]').forEach(b=>b.disabled=!playing);
+ }
+ list($('queue'),s.started?s.queue.slice(1):s.players,s.started?'無其他候補選手':'尚未新增選手');
+ list($('passed'),s.passed,'尚無過關選手');
+ list($('history'),s.history.slice().reverse().map(e=>e.player+' · '+matchLabels[e.type]+(e.type==='skip'?'':' · '+s.host+' '+e.scores[0]+'：'+e.scores[1])),'尚無紀錄');
+}
+function button(label,side,fn,cls){const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.side=side;if(cls)b.className=cls;b.onclick=fn;return b;}
+for(let i=0;i<2;i++){
+ const side=document.createElement('div');side.className='side';
+ const title=document.createElement('h3');title.id='side-name-'+i;
+ const points=document.createElement('div');points.className='score';points.id='score-'+i;
+ const group=document.createElement('div');group.className='score-actions';
+ for(const n of [1,2,3,-1])group.append(button((n>0?'+':'')+n,i,()=>{score(s,i,n);save();render();}));
+ const faults=button('',i,()=>{fault(s,i);save();render();},'fault');faults.id='fault-'+i;
+ const win=button(i===0?'判定關主勝出':'判定挑戰者勝出',i,()=>{
+  const player=s.queue[0];if(!player)return;
+  const type=i===0?'loss':'pass';
+  if(confirm(player+'｜'+matchLabels[type]+'（'+s.scores.join('：')+'）？')&&resolve(s,type)){save();render();say(player+' '+matchLabels[type]+(type==='loss'?'，已排回隊尾。':'，已退出隊列。'));}
+ },'win primary');
+ side.append(title,points,group,faults,win);$('board').append(side);
+}
+$('host').onchange=()=>{const host=$('host').value.trim()||'水狗叔叔';if(s.players.some(n=>nameKey(n)===nameKey(host))){$('host').value=s.host;say('關主名稱已在挑戰者名單。');return;}s.host=host;$('host').value=host;save();render();};
+$('add').onclick=()=>{const before=s.players.length;say(addNames(s,$('names').value));if(s.players.length>before)$('names').value='';save();render();};
+$('start').onclick=()=>{if(draw(s)){$('roster').open=false;save();render();say('抽籤完成。');}};
+$('skip').onclick=()=>{const name=s.queue[0];if(s.queue.length>1&&resolve(s,'skip')){save();render();say(name+' 已排回隊尾。');}};
+$('undo').onclick=()=>{const prev=undoResult(s);if(prev&&confirm('撤銷上一筆結果並還原該場比分？')){s=prev;save();render();say('已還原上一場。');}};
+$('reset').onclick=()=>{if(confirm('清空這台裝置的所有參賽名單、比分和紀錄？')){s=fresh();$('host').value=s.host;$('names').value='';$('roster').open=true;save();render();say('已清空本機賽事。');}};
+if(s.started)$('roster').open=false;render();
+</script></body></html>
