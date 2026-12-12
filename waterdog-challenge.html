@@ -9,9 +9,12 @@
 'use strict';
 const storageKey='waterdog-boss-challenge-v1';
 function fresh(){return {host:'水狗叔叔',players:[],queue:[],passed:[],started:false,scores:[0,0],faults:[0,0],history:[],undo:null};}
-const nameKey=n=>n.normalize('NFKC').trim().toLowerCase();
+function cleanPlayerName(value){
+ return value.trim().replace(/^[0-9０-９]+\s*\\?[.．、)）:：]\s*/, '').replace(/\\+$/, '').trim();
+}
+const nameKey=n=>cleanPlayerName(n).normalize('NFKC').toLowerCase();
 function addNames(s,input){
- const names=input.split(/\r?\n/).map(n=>n.trim()).filter(Boolean);
+ const names=input.split(/\r?\n/).map(cleanPlayerName).filter(Boolean);
  if(!names.length)return '請先貼上選手名單。';
  if(names.some(n=>n.length>48))return '每個名稱最多 48 個字。';
  const seen=new Set(s.players.map(nameKey));seen.add(nameKey(s.host));
@@ -58,12 +61,12 @@ function render(){
  $('skip').disabled=!playing||[...s.scores,...s.faults].some(Boolean)||s.queue.length<2;
  $('undo').disabled=!s.undo||[...s.scores,...s.faults].some(Boolean);
  for(const [i,name] of [s.host,current||'等待挑戰者'].entries()){
-  $('side-name-'+i).textContent=name;$('score-'+i).textContent=s.scores[i];$('fault-'+i).textContent='失誤 '+s.faults[i]+'／2';
+  $('side-name-'+i).textContent=i===1?cleanPlayerName(name):name;$('score-'+i).textContent=s.scores[i];$('fault-'+i).textContent='失誤 '+s.faults[i]+'／2';
   document.querySelectorAll('[data-side="'+i+'"]').forEach(b=>b.disabled=!playing);
  }
- list($('queue'),s.started?s.queue.slice(1):s.players,s.started?'無其他候補選手':'尚未新增選手');
- list($('passed'),s.passed,'尚無過關選手');
- list($('history'),s.history.slice().reverse().map(e=>e.player+' · '+matchLabels[e.type]+(e.type==='skip'?'':' · '+s.host+' '+e.scores[0]+'：'+e.scores[1])),'尚無紀錄');
+ list($('queue'),(s.started?s.queue.slice(1):s.players).map(cleanPlayerName),s.started?'無其他候補選手':'尚未新增選手');
+ list($('passed'),s.passed.map(cleanPlayerName),'尚無過關選手');
+ list($('history'),s.history.slice().reverse().map(e=>cleanPlayerName(e.player)+' · '+matchLabels[e.type]+(e.type==='skip'?'':' · '+s.host+' '+e.scores[0]+'：'+e.scores[1])),'尚無紀錄');
 }
 function button(label,side,fn,cls){const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.side=side;if(cls)b.className=cls;b.onclick=fn;return b;}
 for(let i=0;i<2;i++){
@@ -76,14 +79,14 @@ for(let i=0;i<2;i++){
  const win=button(i===0?'判定關主勝出':'判定挑戰者勝出',i,()=>{
   const player=s.queue[0];if(!player)return;
   const type=i===0?'loss':'pass';
-  if(confirm(player+'｜'+matchLabels[type]+'（'+s.scores.join('：')+'）？')&&resolve(s,type)){save();render();say(player+' '+matchLabels[type]+(type==='loss'?'，已排回隊尾。':'，已退出隊列。'));}
+  if(confirm(cleanPlayerName(player)+'｜'+matchLabels[type]+'（'+s.scores.join('：')+'）？')&&resolve(s,type)){save();render();say(cleanPlayerName(player)+' '+matchLabels[type]+(type==='loss'?'，已排回隊尾。':'，已退出隊列。'));}
  },'win primary');
  side.append(title,points,group,faults,win);$('board').append(side);
 }
 $('host').onchange=()=>{const host=$('host').value.trim()||'水狗叔叔';if(s.players.some(n=>nameKey(n)===nameKey(host))){$('host').value=s.host;say('關主名稱已在挑戰者名單。');return;}s.host=host;$('host').value=host;save();render();};
 $('add').onclick=()=>{const before=s.players.length;say(addNames(s,$('names').value));if(s.players.length>before)$('names').value='';save();render();};
 $('start').onclick=()=>{if(draw(s)){$('roster').open=false;save();render();say('抽籤完成。');}};
-$('skip').onclick=()=>{const name=s.queue[0];if(s.queue.length>1&&resolve(s,'skip')){save();render();say(name+' 已排回隊尾。');}};
+$('skip').onclick=()=>{const name=s.queue[0];if(s.queue.length>1&&resolve(s,'skip')){save();render();say(cleanPlayerName(name)+' 已排回隊尾。');}};
 $('undo').onclick=()=>{const prev=undoResult(s);if(prev&&confirm('撤銷上一筆結果並還原該場比分？')){s=prev;save();render();say('已還原上一場。');}};
 $('reset').onclick=()=>{if(confirm('清空這台裝置的所有參賽名單、比分和紀錄？')){s=fresh();$('host').value=s.host;$('names').value='';$('roster').open=true;save();render();say('已清空本機賽事。');}};
 const HOST_EMAIL='chiayiou56@gmail.com', FIREBASE_CONFIG={
