@@ -74,12 +74,31 @@ const arenaRegistrationAdmin = (() => {
             settings.showModal();
         } catch { showToast('無法讀取報名設定。'); }
     };
-    switchButton.onclick = () => {
+    switchButton.onclick = async () => {
+        const cloud = arenaCloud;
+        if (!cloud?.hostAuthorized || !isCloudConnected) {
+            status.textContent = '請先確認雲端已連線。';
+            return;
+        }
+        if (pending) return;
+        pending = true;
+        switchButton.disabled = true;
+        status.textContent = '正在更新報名開關…';
         const open = switchButton.getAttribute('aria-checked') !== 'true';
-        mutate(root => {
-            const registration = root.registration ||= {};
-            registration.config = {...ArenaRegistration.configOf(registration),open,published:open || registration.config?.published || false};
-        });
+        try {
+            const result = await cloud.root.child('registration/config').transaction(current => {
+                if (arenaCloud !== cloud || !cloud.hostAuthorized) return;
+                return {...ArenaRegistration.configOf({config:current}),open,published:open || current?.published || false};
+            }, undefined, false);
+            if (!result.committed) throw new Error('Registration switch was not committed');
+            if (arenaCloud === cloud && settings.open) renderSettings({config:result.snapshot.val()});
+            status.textContent = open ? '報名已開放。' : '報名已關閉。';
+        } catch {
+            status.textContent = '報名開關更新失敗，請確認連線後重試。';
+        } finally {
+            pending = false;
+            switchButton.disabled = false;
+        }
     };
     for (const {n,key,node} of slots) {
         get('registrationRemovePoster' + n).onclick = () => {

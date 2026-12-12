@@ -518,6 +518,8 @@
     }
 
     function flushScores(match) {
+      clearTimeout(match.scoreFlushTimer);
+      match.scoreFlushTimer = null;
       if (match.saving) return match.saving;
       match.failed = false;
       match.saving = Promise.resolve().then(async () => {
@@ -540,7 +542,9 @@
 
     function updateRefereeScore(match) {
       match.revision++;
-      if (!match.failed) flushScores(match);
+      if (!match.failed && !match.saving && !match.scoreFlushTimer) {
+        match.scoreFlushTimer = setTimeout(() => flushScores(match), 180);
+      }
       renderScores();
     }
 

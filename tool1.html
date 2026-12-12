@@ -856,7 +856,10 @@
                     updateCloudStatusUI('connected');
                     if (temporaryMatchDay) {
                         document.getElementById('makeRefereeCode').disabled = false;
-                        publishTemporaryBracket(cloud).catch(error => console.error('裁判賽程同步失敗', error));
+                        // Server commands and host writes already publish their encrypted state atomically.
+                        if (!cloud.temporaryRoom?.server) {
+                            publishTemporaryBracket(cloud).catch(error => console.error('裁判賽程同步失敗', error));
+                        }
                     }
                     };
                     cloud.applyTournamentSnapshot = applySnapshot;
@@ -3644,6 +3647,7 @@
       </div>
       <form id="registrationSettings" class="mt-4 grid gap-3">
         <button id="registrationOpen" type="button" role="switch" aria-checked="false" class="rounded-lg border px-3 py-2 font-bold">報名已關閉</button>
+        <p id="registrationAdminStatus" class="my-3 text-sm" role="status"></p>
         <label>正式上限 <input id="registrationCapacity" type="number" min="1" max="200" required class="w-24 rounded bg-bey-dark p-2"></label>
         <label>候補上限 <input id="registrationWaitCapacity" type="number" min="0" max="100" required class="w-24 rounded bg-bey-dark p-2"></label>
         <div class="grid gap-3">
@@ -3666,7 +3670,7 @@
         </div>
         <button type="submit" class="rounded-lg bg-bey-accent p-2 font-bold text-bey-dark">儲存報名設定</button>
       </form>
-      <p id="registrationAdminStatus" class="my-3 text-sm" role="status"></p>
+
     </dialog>
     <dialog id="waitlistManager" class="w-11/12 max-w-xl rounded-xl border border-bey-border bg-bey-card p-5 text-white">
       <div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-bold">候補名單</h2>
@@ -3681,6 +3685,6 @@
       <div id="registrationAdminList" class="grid gap-2"></div>
     </dialog>
   <script src="/arena-registration.js?v=dual1"></script>
-  <script src="/registration-admin.js?v=dual1"></script>
+  <script src="/registration-admin.js?v=mobile2"></script>
 </body>
 </html>
